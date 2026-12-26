@@ -56,7 +56,7 @@ const ProfileSetup = () => {
       }
 
       console.log('Profile created successfully, redirecting...');
-      router.replace('/(tabs)/affirmations');
+      router.replace('/(tabs)/home');
     } catch (err) {
       console.error('Profile setup error:', err);
       setError(err instanceof Error ? err.message : 'An error occurred');
