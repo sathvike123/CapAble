@@ -6,7 +6,6 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { startOfWeek } from 'date-fns';
 import { supabase } from '@/lib/supabase';
 import { getActivityStats } from '@/lib/activityStats';
-import AppGradient from '@/components/AppGradient';
 
 interface Event {
   id: string;
