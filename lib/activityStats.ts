@@ -1,12 +1,16 @@
 import { supabase } from '@/lib/supabase';
 
-// Totals across all of a user's logs, optionally for a single activity.
-export const getActivityStats = async (userId: string, activityId?: string) => {
+// Totals across a user's logs, optionally for one activity or since a date.
+export const getActivityStats = async (
+  userId: string,
+  { activityId, since }: { activityId?: string; since?: Date } = {}
+) => {
   let query = supabase
     .from('activity_logs')
     .select('duration, distance', { count: 'exact' })
     .eq('user_id', userId);
   if (activityId) query = query.eq('activity_id', activityId);
+  if (since) query = query.gte('date', since.toISOString());
 
   const { data, count, error } = await query;
   if (error) throw error;

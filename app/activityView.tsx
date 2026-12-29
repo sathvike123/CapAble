@@ -71,7 +71,7 @@ const ActivityView = () => {
 
       setActivityLogs(data || []);
 
-      const { sessions, totalDuration, totalDistance } = await getActivityStats(user.id, String(params.id));
+      const { sessions, totalDuration, totalDistance } = await getActivityStats(user.id, { activityId: String(params.id) });
       setStats({
         totalSessions: sessions,
         averageDuration: sessions > 0 ? Math.round(totalDuration / sessions) : 0,

@@ -3,7 +3,9 @@ import { View, Text, ScrollView, StyleSheet, Pressable, Dimensions, TouchableOpa
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
+import { startOfWeek } from 'date-fns';
 import { supabase } from '@/lib/supabase';
+import { getActivityStats } from '@/lib/activityStats';
 import AppGradient from '@/components/AppGradient';
 
 interface Event {
@@ -71,7 +73,23 @@ const EventCard = ({ event, onPress }: { event: Event, onPress: () => void }) =>
   );
 };
 
-const DailyUpdateCard = () => {
+const WeeklyProgressCard = () => {
+  const [stats, setStats] = useState<Awaited<ReturnType<typeof getActivityStats>> | null>(null);
+
+  // Reload whenever the tab is shown, so new logs are counted
+  useFocusEffect(useCallback(() => {
+    const fetchStats = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        setStats(await getActivityStats(user.id, { since: startOfWeek(new Date()) }));
+      } catch (error) {
+        console.error('Error fetching weekly progress:', error);
+      }
+    };
+    fetchStats();
+  }, []));
+
   return (
     <LinearGradient
       colors={['#7B68EE', '#9370DB']} // Purple gradient colors
@@ -79,36 +97,25 @@ const DailyUpdateCard = () => {
     >
       <View style={styles.headerSection}>
         <View>
-          <Text style={styles.headerTitle}>Weekly Progress</Text>
-          <Text style={styles.progressText}>50% Complete</Text>
+          <Text style={styles.headerTitle}>This Week</Text>
+          {stats?.sessions === 0 && (
+            <Text style={styles.progressText}>No activities logged yet</Text>
+          )}
         </View>
-        <View style={styles.progressCircle}>
-          <Text style={styles.progressNumber}>5/10</Text>
-        </View>
-      </View>
-
-      <View style={styles.divider} />
-
-      <View style={styles.nextActivitySection}>
-        <View>
-          <Text style={[styles.nextUpText, { opacity: 0.8 }]}>Next Up</Text>
-          <Text style={styles.activityText}>Evening Run</Text>
-        </View>
-        <Text style={styles.timeText}>10:35 PM</Text>
       </View>
 
       <View style={styles.statsSection}>
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>42.5 mi</Text>
-          <Text style={styles.statLabel}>Total Distance</Text>
+          <Text style={styles.statValue}>{stats?.sessions ?? '–'}</Text>
+          <Text style={styles.statLabel}>Activities</Text>
         </View>
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>380</Text>
+          <Text style={styles.statValue}>{stats?.totalDuration ?? '–'}</Text>
           <Text style={styles.statLabel}>Active Minutes</Text>
         </View>
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>2,450</Text>
-          <Text style={styles.statLabel}>Calories Burned</Text>
+          <Text style={styles.statValue}>{stats ? `${stats.totalDistance} mi` : '–'}</Text>
+          <Text style={styles.statLabel}>Distance</Text>
         </View>
       </View>
     </LinearGradient>
@@ -176,7 +183,7 @@ const HomeScreen = () => {
   return (
     <View style={styles.container}>
       <ScrollView style={styles.scrollView}>
-        <DailyUpdateCard />
+        <WeeklyProgressCard />
 
         {/* Feed Section */}
         <View style={styles.feedSection}>
@@ -279,44 +286,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: 'white',
     marginTop: 8,
-  },
-  progressCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 8,
-    borderColor: 'rgba(255,255,255,0.3)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  progressNumber: {
-    color: 'white',
-    fontWeight: 'bold',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    marginVertical: 15,
-  },
-  nextActivitySection: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 15,
-  },
-  nextUpText: {
-    fontSize: 14,
-    color: 'white',
-  },
-  activityText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: 'white',
-    marginTop: 4,
-  },
-  timeText: {
-    fontSize: 14,
-    color: 'white',
   },
   statsSection: {
     flexDirection: 'row',
