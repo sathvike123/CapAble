@@ -16,6 +16,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityStats } from '@/lib/activityStats';
 import { deleteAccount } from '@/lib/account';
+import { saveAvatar } from '@/lib/avatar';
+import { pickImage } from '@/lib/images';
 import { acceptFriendRequest, declineFriendRequest } from '@/lib/friends';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -80,6 +82,7 @@ export default function ProfileScreen() {
   const [loadingRequests, setLoadingRequests] = useState(false);
   const [processingRequest, setProcessingRequest] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
 
   // Reload whenever the tab is shown, so new logs and friends are counted
   useFocusEffect(useCallback(() => {
@@ -246,6 +249,37 @@ export default function ProfileScreen() {
     }
   };
 
+  const updatePhoto = async (uri: string | null) => {
+    if (!profile) return;
+    setSavingPhoto(true);
+    try {
+      const pfpUrl = await saveAvatar(profile.id, uri, profile.pfpUrl);
+      setProfile(prev => prev && { ...prev, pfpUrl });
+    } catch (error) {
+      console.error('Error updating profile photo:', error);
+      Alert.alert('Error', 'Failed to update your photo. Please try again.');
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
+
+  const choosePhoto = async () => {
+    const uri = await pickImage([1, 1]);
+    if (uri) await updatePhoto(uri);
+  };
+
+  const handlePhotoPress = () => {
+    if (!profile?.pfpUrl) {
+      choosePhoto();
+      return;
+    }
+    Alert.alert('Profile Photo', undefined, [
+      { text: 'Choose New Photo', onPress: choosePhoto },
+      { text: 'Remove Photo', style: 'destructive', onPress: () => updatePhoto(null) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
   const returnToWelcome = async () => {
     await AsyncStorage.removeItem(RECENT_SEARCHES_KEY)
       .catch(error => console.error('Error clearing recent searches:', error));
@@ -407,7 +441,13 @@ export default function ProfileScreen() {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Profile Header */}
         <View style={styles.profileHeader}>
-          <View style={styles.avatarContainer}>
+          <TouchableOpacity
+            style={styles.avatarContainer}
+            onPress={handlePhotoPress}
+            disabled={savingPhoto || !profile}
+            accessibilityRole="button"
+            accessibilityLabel={profile?.pfpUrl ? 'Change profile photo' : 'Add profile photo'}
+          >
             {profile?.pfpUrl ? (
               <Image
                 source={{ uri: profile.pfpUrl }}
@@ -418,7 +458,14 @@ export default function ProfileScreen() {
                 <Ionicons name="person" size={40} color="#fff" />
               </View>
             )}
-          </View>
+            <View style={styles.cameraBadge}>
+              {savingPhoto ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Ionicons name="camera" size={16} color="#fff" />
+              )}
+            </View>
+          </TouchableOpacity>
           <Text style={styles.name}>{profile?.name || 'Anonymous User'}</Text>
           <Text style={styles.username}>@{profile?.name?.split(' ')[0].toLowerCase() || 'user'}</Text>
         </View>
@@ -558,6 +605,19 @@ const styles = StyleSheet.create({
   },
   avatarContainer: {
     marginBottom: 16,
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#fff',
+    backgroundColor: '#333',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   avatar: {
     width: 100,

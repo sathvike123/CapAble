@@ -16,9 +16,7 @@ import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityIcon } from '@/constants/activityIcons';
-import * as ImagePicker from 'expo-image-picker';
-import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { decode } from 'base64-arraybuffer';
+import { pickImage, uploadImage } from '@/lib/images';
 
 interface Friend {
   id: string;
@@ -99,47 +97,9 @@ export default function CreatePostScreen() {
     }
   };
 
-  const pickImage = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.8,
-      base64: true,
-    });
-
-    if (!result.canceled && result.assets && result.assets[0]) {
-      setImage(result.assets[0].uri);
-    }
-  };
-
-  const uploadImage = async (uri: string, userId: string): Promise<string> => {
-    // Resize and compress the image
-    const manipResult = await manipulateAsync(
-      uri,
-      [{ resize: { width: 1080 } }],
-      { compress: 0.7, format: SaveFormat.JPEG, base64: true }
-    );
-
-    if (!manipResult.base64) {
-      throw new Error('Failed to process image');
-    }
-
-    const filePath = `${userId}/post-${Date.now()}.jpg`;
-
-    const { error } = await supabase.storage
-      .from('post-images')
-      .upload(filePath, decode(manipResult.base64), {
-        contentType: 'image/jpeg',
-      });
-
-    if (error) throw error;
-
-    const { data } = supabase.storage
-      .from('post-images')
-      .getPublicUrl(filePath);
-
-    return data.publicUrl;
+  const choosePhoto = async () => {
+    const uri = await pickImage([4, 3]);
+    if (uri) setImage(uri);
   };
 
   const toggleFriendSelection = (friend: Friend) => {
@@ -170,7 +130,7 @@ export default function CreatePostScreen() {
       let imageUrl: string | null = null;
       if (image) {
         try {
-          imageUrl = await uploadImage(image, user.id);
+          imageUrl = await uploadImage(image, user.id, { kind: 'post', width: 1080 });
         } catch (error) {
           console.error('Error uploading image:', error);
           Alert.alert(
@@ -277,7 +237,7 @@ export default function CreatePostScreen() {
         <View style={styles.optionsContainer}>
           <TouchableOpacity 
             style={styles.optionButton}
-            onPress={pickImage}
+            onPress={choosePhoto}
           >
             <Ionicons name="image" size={24} color="#4B7BF5" />
             <Text style={styles.optionText}>Add Photo</Text>

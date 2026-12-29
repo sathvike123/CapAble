@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import FriendButton from '@/components/FriendButton';
@@ -9,6 +9,7 @@ interface Profile {
   name: string;
   age: number;
   gender: string;
+  avatar_url: string | null;
 }
 
 export default function SearchProfileView() {
@@ -89,7 +90,11 @@ export default function SearchProfileView() {
     <ScrollView style={styles.container}>
       <View style={styles.profileHeader}>
         <View style={styles.avatarContainer}>
-          <View style={styles.avatar} />
+          {profile.avatar_url ? (
+            <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+          ) : (
+            <View style={styles.avatar} />
+          )}
         </View>
         <Text style={styles.name}>{profile.name}</Text>
         <View style={styles.statsContainer}>

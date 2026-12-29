@@ -10,6 +10,7 @@ interface Friend {
   age: number | null;
   gender: string | null;
   disability: string | null;
+  avatar_url: string | null;
 }
 
 export default function FriendsListScreen() {
@@ -34,6 +35,7 @@ export default function FriendsListScreen() {
           age: number | null;
           gender: string | null;
           disability: string | null;
+          avatar_url: string | null;
         };
         user2: {
           id: string;
@@ -41,14 +43,15 @@ export default function FriendsListScreen() {
           age: number | null;
           gender: string | null;
           disability: string | null;
+          avatar_url: string | null;
         };
       }
 
       const { data, error } = await supabase
         .from('friendships')
         .select(`
-          user2:user2_id (id, name, age, gender, disability),
-          user1:user1_id (id, name, age, gender, disability)
+          user2:user2_id (id, name, age, gender, disability, avatar_url),
+          user1:user1_id (id, name, age, gender, disability, avatar_url)
         `)
         .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`) as { data: FriendshipResponse[] | null, error: any };
 
@@ -61,7 +64,8 @@ export default function FriendsListScreen() {
           name: friend.name,
           age: friend.age,
           gender: friend.gender,
-          disability: friend.disability
+          disability: friend.disability,
+          avatar_url: friend.avatar_url
         };
       });
 
@@ -82,9 +86,13 @@ export default function FriendsListScreen() {
       })}
     >
       <View style={styles.friendInfo}>
-        <View style={[styles.avatar, styles.avatarPlaceholder]}>
-          <Text style={styles.avatarText}>{item.name[0]}</Text>
-        </View>
+        {item.avatar_url ? (
+          <Image source={{ uri: item.avatar_url }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarPlaceholder]}>
+            <Text style={styles.avatarText}>{item.name[0]}</Text>
+          </View>
+        )}
         <View style={styles.textContainer}>
           <Text style={styles.name}>{item.name}</Text>
           <Text style={styles.details}>

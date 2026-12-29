@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Alert, ActivityIndicator, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Alert, ActivityIndicator, ScrollView, Pressable, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { saveAvatar } from '@/lib/avatar';
+import { pickImage } from '@/lib/images';
 import { Button } from '@rneui/themed';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,11 +19,17 @@ const ProfileSetup = () => {
   const [name, setName] = useState('');
   const [age, setAge] = useState('25');
   const [gender, setGender] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   const isFormValid = name.trim() && gender.trim();
+
+  const choosePhoto = async () => {
+    const uri = await pickImage([1, 1]);
+    if (uri) setPhoto(uri);
+  };
 
   const handleSubmit = async () => {
     if (!isFormValid) {
@@ -55,6 +63,16 @@ const ProfileSetup = () => {
         throw error;
       }
 
+      // The profile exists now, so a failed photo shouldn't stop them getting in
+      if (photo) {
+        try {
+          await saveAvatar(user.id, photo);
+        } catch (photoError) {
+          console.error('Profile photo error:', photoError);
+          Alert.alert('Photo not saved', 'Your profile was created, but the photo failed to upload. You can add it from your Profile tab.');
+        }
+      }
+
       console.log('Profile created successfully, redirecting...');
       router.replace('/(tabs)/home');
     } catch (err) {
@@ -80,9 +98,22 @@ const ProfileSetup = () => {
     <LinearGradient colors={['#2E3192', '#1BFFFF']} style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.profileImageContainer}>
-          <View style={styles.profileImageCircle}>
-            <Ionicons name="person" size={60} color="white" />
-          </View>
+          <Pressable
+            style={styles.profileImageCircle}
+            onPress={choosePhoto}
+            disabled={loading}
+            accessibilityRole="button"
+            accessibilityLabel={photo ? 'Change profile photo' : 'Add profile photo'}
+          >
+            {photo ? (
+              <Image source={{ uri: photo }} style={styles.profileImage} />
+            ) : (
+              <Ionicons name="person" size={60} color="white" />
+            )}
+          </Pressable>
+          <Text style={styles.photoHint}>
+            {photo ? 'Tap to change photo' : 'Tap to add a photo (optional)'}
+          </Text>
         </View>
 
         <View style={styles.formContainer}>
@@ -167,6 +198,15 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  profileImage: {
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+  },
+  photoHint: {
+    color: 'white',
+    marginTop: 8,
   },
   formContainer: {
     marginTop: 40,
