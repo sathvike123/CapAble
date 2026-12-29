@@ -76,52 +76,54 @@ const SearchScreen = () => {
     }
   };
 
-  // Function to handle search
-  const handleSearch = async (text: string) => {
-    setSearchQuery(text);
-    if (text.trim()) {
-      setLoading(true);
+  // Search shortly after typing stops. When the text changes again, the cleanup
+  // makes sure results for the old text are ignored, even if they arrive late.
+  useEffect(() => {
+    const text = searchQuery.trim();
+    if (!text) {
+      setUserResults([]);
+      setActivityResults([]);
+      setLoading(false);
+      return;
+    }
+
+    let outdated = false;
+    setLoading(true);
+    const timer = setTimeout(async () => {
       try {
-        // Search for users
-        const { data: userData, error: userError } = await supabase
-          .from('profiles')
-          .select('id, name, age, gender')
-          .ilike('name', `%${text}%`)
-          .limit(5);
+        const [users, activities] = await Promise.all([
+          supabase
+            .from('profiles')
+            .select('id, name, age, gender')
+            .ilike('name', `%${text.replace(/[\\%_]/g, '\\$&')}%`)
+            .limit(5),
+          supabase.rpc('search_activities', { search_query: text }),
+        ]);
+        if (outdated) return;
+        if (users.error) throw users.error;
+        if (activities.error) throw activities.error;
 
-        if (userError) throw userError;
-        setUserResults(userData || []);
-
-        // Search for activities
-        const { data: activityData, error: activityError } = await supabase.rpc('search_activities', {
-          search_query: text
-        });
-
-        if (activityError) throw activityError;
-        setActivityResults(activityData || []);
+        setUserResults(users.data || []);
+        setActivityResults(activities.data || []);
       } catch (error) {
+        if (outdated) return;
         console.error('Search error:', error);
         setUserResults([]);
         setActivityResults([]);
-      } finally {
-        setLoading(false);
       }
-    } else {
-      setUserResults([]);
-      setActivityResults([]);
-    }
-  };
+      setLoading(false);
+    }, 300);
+
+    return () => {
+      outdated = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
 
   const handleSearchSubmit = async () => {
     if (searchQuery.trim()) {
       await saveRecentSearch(searchQuery.trim());
     }
-  };
-
-  const clearSearch = () => {
-    setSearchQuery('');
-    setUserResults([]);
-    setActivityResults([]);
   };
 
   const handleUserSelect = async (user: User) => {
@@ -167,13 +169,13 @@ const SearchScreen = () => {
           placeholder="Search activities or users"
           placeholderTextColor="#999"
           value={searchQuery}
-          onChangeText={handleSearch}
+          onChangeText={setSearchQuery}
           onSubmitEditing={handleSearchSubmit}
           returnKeyType="search"
         />
         <Animated.View style={{ opacity: clearButtonOpacity }}>
           <TouchableOpacity 
-            onPress={clearSearch}
+            onPress={() => setSearchQuery('')}
             style={styles.clearButton}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
@@ -199,7 +201,7 @@ const SearchScreen = () => {
               <TouchableOpacity 
                 key={index} 
                 style={styles.recentSearchItem}
-                onPress={() => handleSearch(search)}
+                onPress={() => setSearchQuery(search)}
               >
                 <View style={styles.recentSearchLeft}>
                   <Ionicons name="time-outline" size={20} color="#666" />

@@ -113,40 +113,33 @@ export default function CreatePostScreen() {
     }
   };
 
-  const uploadImage = async (uri: string): Promise<string | null> => {
-    try {
-      // Resize and compress the image
-      const manipResult = await manipulateAsync(
-        uri,
-        [{ resize: { width: 1080 } }],
-        { compress: 0.7, format: SaveFormat.JPEG, base64: true }
-      );
+  const uploadImage = async (uri: string, userId: string): Promise<string> => {
+    // Resize and compress the image
+    const manipResult = await manipulateAsync(
+      uri,
+      [{ resize: { width: 1080 } }],
+      { compress: 0.7, format: SaveFormat.JPEG, base64: true }
+    );
 
-      if (!manipResult.base64) {
-        throw new Error('Failed to process image');
-      }
-
-      const fileName = `post-${Date.now()}.jpg`;
-      const { data: { user } } = await supabase.auth.getUser();
-      const filePath = `${user?.id}/${fileName}`;
-
-      const { error } = await supabase.storage
-        .from('post-images')
-        .upload(filePath, decode(manipResult.base64), {
-          contentType: 'image/jpeg',
-        });
-
-      if (error) throw error;
-
-      const { data } = supabase.storage
-        .from('post-images')
-        .getPublicUrl(filePath);
-
-      return data.publicUrl;
-    } catch (error) {
-      console.error('Error uploading image:', error);
-      return null;
+    if (!manipResult.base64) {
+      throw new Error('Failed to process image');
     }
+
+    const filePath = `${userId}/post-${Date.now()}.jpg`;
+
+    const { error } = await supabase.storage
+      .from('post-images')
+      .upload(filePath, decode(manipResult.base64), {
+        contentType: 'image/jpeg',
+      });
+
+    if (error) throw error;
+
+    const { data } = supabase.storage
+      .from('post-images')
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
   };
 
   const toggleFriendSelection = (friend: Friend) => {
@@ -174,9 +167,18 @@ export default function CreatePostScreen() {
         return;
       }
 
-      let imageUrl = null;
+      let imageUrl: string | null = null;
       if (image) {
-        imageUrl = await uploadImage(image);
+        try {
+          imageUrl = await uploadImage(image, user.id);
+        } catch (error) {
+          console.error('Error uploading image:', error);
+          Alert.alert(
+            'Photo not uploaded',
+            "Your post hasn't been shared. Try again, or remove the photo to post without it."
+          );
+          return;
+        }
       }
 
       // Create the post
@@ -196,7 +198,9 @@ export default function CreatePostScreen() {
 
       if (postError) throw postError;
 
-      // Add participants if any
+      // Add participants if any. The post is already saved, so a failure here must
+      // not ask the user to try again, or they would post twice.
+      let taggingFailed = false;
       if (selectedFriends.length > 0 && post) {
         const participants = selectedFriends.map(friend => ({
           post_id: post.id,
@@ -208,12 +212,17 @@ export default function CreatePostScreen() {
           .from('post_participants')
           .insert(participants);
 
-        if (participantsError) throw participantsError;
+        if (participantsError) {
+          console.error('Error tagging friends:', participantsError);
+          taggingFailed = true;
+        }
       }
 
       Alert.alert(
         'Success',
-        'Your post has been created!',
+        taggingFailed
+          ? "Your post was shared, but we couldn't tag your friends."
+          : 'Your post has been created!',
         [
           {
             text: 'OK',

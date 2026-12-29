@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, RefreshControl } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import React, { useState, useCallback, useRef } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityIcon } from '@/constants/activityIcons';
@@ -22,6 +22,7 @@ interface Post {
     name: string;
     category: string;
   } | null;
+  liked_by_me: boolean;
   likes_count: number;
   comments_count: number;
   participants: {
@@ -36,13 +37,18 @@ export default function FeedScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    fetchPosts();
-  }, []);
+  const likesInProgress = useRef(new Set<string>());
 
-  const fetchPosts = async (isRefreshing = false) => {
-    if (!isRefreshing) setLoading(true);
+  // Reload on return, so new comments are counted
+  useFocusEffect(useCallback(() => {
+    fetchPosts();
+  }, []));
+
+  const fetchPosts = async () => {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
       const { data, error } = await supabase
         .from('posts')
         .select(`
@@ -61,8 +67,10 @@ export default function FeedScreen() {
               id,
               name
             )
-          )
+          ),
+          my_likes:post_likes (user_id)
         `)
+        .eq('my_likes.user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -77,6 +85,7 @@ export default function FeedScreen() {
         created_at: post.created_at,
         user: post.user,
         activity: post.activity,
+        liked_by_me: post.my_likes.length > 0,
         likes_count: post.likes_count || 0,
         comments_count: post.comments_count || 0,
         participants: post.participants?.map((p: any) => p.user) || []
@@ -93,12 +102,40 @@ export default function FeedScreen() {
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchPosts(true);
+    fetchPosts();
   };
 
-  const handleLike = async (postId: string) => {
-    // This would be implemented to like a post
-    console.log('Like post:', postId);
+  const setLiked = (postId: string, liked: boolean) => {
+    setPosts(prev => prev.map(post =>
+      post.id === postId && post.liked_by_me !== liked
+        ? { ...post, liked_by_me: liked, likes_count: Math.max(post.likes_count + (liked ? 1 : -1), 0) }
+        : post
+    ));
+  };
+
+  const handleLike = async (post: Post) => {
+    // Ignore extra taps until the last one is saved
+    if (likesInProgress.current.has(post.id)) return;
+    likesInProgress.current.add(post.id);
+
+    const liked = !post.liked_by_me;
+    setLiked(post.id, liked); // show it straight away
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not signed in');
+
+      // The database updates likes_count itself
+      const { error } = liked
+        ? await supabase.from('post_likes').insert({ post_id: post.id, user_id: user.id })
+        : await supabase.from('post_likes').delete().match({ post_id: post.id, user_id: user.id });
+      if (error && error.code !== '23505') throw error; // 23505: already liked
+    } catch (error) {
+      console.error('Error updating like:', error);
+      setLiked(post.id, !liked);
+      Alert.alert('Error', liked ? 'Failed to like post' : 'Failed to unlike post');
+    } finally {
+      likesInProgress.current.delete(post.id);
+    }
   };
 
   const handleComment = (postId: string) => {
@@ -160,9 +197,15 @@ export default function FeedScreen() {
         <View style={styles.postActions}>
           <TouchableOpacity 
             style={styles.actionButton} 
-            onPress={() => handleLike(item.id)}
+            onPress={() => handleLike(item)}
+            accessibilityRole="button"
+            accessibilityLabel={item.liked_by_me ? 'Unlike' : 'Like'}
           >
-            <Ionicons name="heart-outline" size={24} color="#666" />
+            <Ionicons
+              name={item.liked_by_me ? 'heart' : 'heart-outline'}
+              size={24}
+              color={item.liked_by_me ? '#FF3B30' : '#666'}
+            />
             <Text style={styles.actionText}>{item.likes_count}</Text>
           </TouchableOpacity>
           <TouchableOpacity 
