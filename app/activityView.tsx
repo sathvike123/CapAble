@@ -249,7 +249,7 @@ const ActivityView = () => {
                 <Text style={styles.statsLabel}>Avg Duration</Text>
               </View>
               <View style={styles.statsItem}>
-                <Text style={styles.statsValue}>{stats.totalDistance}km</Text>
+                <Text style={styles.statsValue}>{stats.totalDistance} mi</Text>
                 <Text style={styles.statsLabel}>Total Distance</Text>
               </View>
             </View>
@@ -284,7 +284,7 @@ const ActivityView = () => {
                       {log.distance && (
                         <>
                           <Ionicons name="map-outline" size={16} color="#666" />
-                          <Text style={styles.historyMetaText}>{log.distance}km</Text>
+                          <Text style={styles.historyMetaText}>{log.distance} mi</Text>
                         </>
                       )}
                     </View>

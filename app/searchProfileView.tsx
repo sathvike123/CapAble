@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import FriendButton from '@/components/FriendButton';
 
 interface Profile {
   id: string;
@@ -10,13 +11,10 @@ interface Profile {
   gender: string;
 }
 
-type FriendshipStatus = 'not_friends' | 'pending' | 'friends';
-
 export default function SearchProfileView() {
-  const { userId } = useLocalSearchParams();
+  const { userId } = useLocalSearchParams<{ userId: string }>();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [friendshipStatus, setFriendshipStatus] = useState<FriendshipStatus>('not_friends');
   const [friendStats, setFriendStats] = useState({
     activities: 0,
     following: 0,
@@ -25,7 +23,6 @@ export default function SearchProfileView() {
 
   useEffect(() => {
     fetchProfile();
-    fetchFriendshipStatus();
     fetchFriendStats();
   }, [userId]);
 
@@ -43,27 +40,6 @@ export default function SearchProfileView() {
       console.error('Error fetching profile:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchFriendshipStatus = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data, error } = await supabase.rpc('check_friendship_status', {
-        user1: user.id,
-        user2: userId
-      });
-
-      if (error) {
-        console.error('Error checking friendship status:', error);
-        return;
-      }
-
-      setFriendshipStatus(data as FriendshipStatus || 'not_friends');
-    } catch (error) {
-      console.error('Error fetching friendship status:', error);
     }
   };
 
@@ -91,87 +67,6 @@ export default function SearchProfileView() {
     } catch (error) {
       console.error('Error fetching friend stats:', error);
     }
-  };
-
-  const handleFriendRequest = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        Alert.alert('Error', 'Please sign in to send friend requests');
-        return;
-      }
-
-      const { error } = await supabase.rpc('send_friend_request', {
-        sender: user.id,
-        receiver: userId
-      });
-
-      if (error) throw error;
-
-      setFriendshipStatus('pending');
-      Alert.alert('Success', 'Friend request sent!');
-    } catch (error) {
-      console.error('Error sending friend request:', error);
-      Alert.alert('Error', 'Failed to send friend request');
-    }
-  };
-
-  const handleCancelRequest = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        Alert.alert('Error', 'Please sign in to cancel friend requests');
-        return;
-      }
-
-      // Delete the friend request directly from the table
-      const { error } = await supabase
-        .from('friend_requests')
-        .delete()
-        .match({
-          sender_id: user.id,
-          receiver_id: userId
-        });
-
-      if (error) throw error;
-
-      setFriendshipStatus('not_friends');
-      Alert.alert('Success', 'Friend request cancelled!');
-    } catch (error) {
-      console.error('Error canceling friend request:', error);
-      Alert.alert('Error', 'Failed to cancel friend request');
-    }
-  };
-
-  const getFriendButtonText = () => {
-    switch (friendshipStatus) {
-      case 'friends':
-        return 'Friends';
-      case 'pending':
-        return '• Pending';
-      default:
-        return 'Add Friend';
-    }
-  };
-
-  const getFriendButtonStyle = () => {
-    const baseStyle = styles.followButton;
-    switch (friendshipStatus) {
-      case 'friends':
-        return [baseStyle, styles.friendsButton];
-      case 'pending':
-        return [baseStyle, styles.pendingButton];
-      default:
-        return baseStyle;
-    }
-  };
-
-  const getFriendButtonTextStyle = () => {
-    const baseStyle = styles.followButtonText;
-    if (friendshipStatus === 'pending') {
-      return [baseStyle, { color: '#FF9500' }];
-    }
-    return baseStyle;
   };
 
   if (loading) {
@@ -212,23 +107,7 @@ export default function SearchProfileView() {
           </View>
         </View>
         <View style={styles.actionButtons}>
-          <TouchableOpacity 
-            style={getFriendButtonStyle()}
-            onPress={handleFriendRequest}
-            disabled={friendshipStatus === 'friends' || friendshipStatus === 'pending'}
-          >
-            <Text style={getFriendButtonTextStyle()}>
-              {getFriendButtonText()}
-            </Text>
-          </TouchableOpacity>
-          {friendshipStatus === 'pending' && (
-            <TouchableOpacity 
-              style={styles.cancelButton}
-              onPress={handleCancelRequest}
-            >
-              <Text style={styles.cancelButtonText}>Cancel</Text>
-            </TouchableOpacity>
-          )}
+          <FriendButton userId={profile.id} />
         </View>
       </View>
 
@@ -290,28 +169,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
   },
-  followButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 16,
-    minWidth: 120,
-    alignItems: 'center',
-  },
-  friendsButton: {
-    backgroundColor: '#34C759',
-  },
-  pendingButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#FF9500',
-  },
-  followButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
   infoSection: {
     padding: 20,
   },
@@ -335,20 +192,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     marginTop: 10,
-  },
-  cancelButton: {
-    backgroundColor: 'transparent',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#FF3B30',
-    minWidth: 100,
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    color: '#FF3B30',
-    fontSize: 16,
-    fontWeight: '600',
   },
 }); 

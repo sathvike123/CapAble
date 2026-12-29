@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Modal, FlatList } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Modal, FlatList, Alert, ActivityIndicator } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
@@ -24,6 +24,7 @@ const CreateCommunityEventScreen = () => {
   const [showActivityPicker, setShowActivityPicker] = useState(false);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     fetchActivities();
@@ -45,9 +46,26 @@ const CreateCommunityEventScreen = () => {
     }
   };
 
+  const getFormError = () => {
+    if (!title.trim()) return 'Please enter an event title';
+    if (!location.trim()) return 'Please enter an event location';
+    if (date <= new Date()) return 'Please choose a date and time in the future';
+    if (!/^\d+$/.test(maxParticipants.trim()) || Number(maxParticipants) < 1) {
+      return 'Please enter a valid number of participants';
+    }
+    return null;
+  };
+
   const handleSubmit = async () => {
     if (!selectedActivity) return;
-    
+
+    const formError = getFormError();
+    if (formError) {
+      Alert.alert('Error', formError);
+      return;
+    }
+
+    setSubmitting(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
@@ -55,21 +73,24 @@ const CreateCommunityEventScreen = () => {
       const { error } = await supabase
         .from('community_events')
         .insert({
-          title,
-          description,
-          location,
+          title: title.trim(),
+          description: description.trim(),
+          location: location.trim(),
           date: date.toISOString(),
-          max_participants: parseInt(maxParticipants),
+          max_participants: Number(maxParticipants),
           activity_id: selectedActivity.id,
           created_by: user.id,
           is_public: true,
-          accessibility_features: accessibilityFeatures.split(',').map(f => f.trim()),
+          accessibility_features: accessibilityFeatures.split(',').map(f => f.trim()).filter(Boolean),
         });
 
       if (error) throw error;
       router.back();
     } catch (error) {
       console.error('Error creating event:', error);
+      Alert.alert('Error', 'Failed to create event. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -207,9 +228,13 @@ const CreateCommunityEventScreen = () => {
         <TouchableOpacity 
           style={[styles.submitButton, !selectedActivity && styles.submitButtonDisabled]} 
           onPress={handleSubmit}
-          disabled={!selectedActivity}
+          disabled={!selectedActivity || submitting}
         >
-          <Text style={styles.submitButtonText}>Create Event</Text>
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.submitButtonText}>Create Event</Text>
+          )}
         </TouchableOpacity>
       </ScrollView>
 

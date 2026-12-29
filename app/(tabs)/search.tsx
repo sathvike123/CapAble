@@ -9,11 +9,11 @@ import {
   Image,
   Pressable,
   ActivityIndicator,
-  Animated,
-  Alert
+  Animated
 } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
+import FriendButton from '@/components/FriendButton';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RECENT_SEARCHES_KEY } from '@/constants/storageKeys';
@@ -35,12 +35,6 @@ interface Activity {
   created_at: string;
 }
 
-type FriendshipStatus = 'not_friends' | 'pending' | 'friends';
-
-interface FriendshipStatuses {
-  [key: string]: FriendshipStatus;
-}
-
 const MAX_RECENT_SEARCHES = 5;
 
 const SearchScreen = () => {
@@ -49,7 +43,6 @@ const SearchScreen = () => {
   const [activityResults, setActivityResults] = useState<Activity[]>([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [friendshipStatuses, setFriendshipStatuses] = useState<FriendshipStatuses>({});
   const clearButtonOpacity = useRef(new Animated.Value(0)).current;
   const router = useRouter();
 
@@ -57,12 +50,6 @@ const SearchScreen = () => {
   useEffect(() => {
     loadRecentSearches();
   }, []);
-
-  useEffect(() => {
-    if (userResults.length > 0) {
-      fetchFriendshipStatuses();
-    }
-  }, [userResults]);
 
   const loadRecentSearches = async () => {
     try {
@@ -86,91 +73,6 @@ const SearchScreen = () => {
       await AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updatedSearches));
     } catch (error) {
       console.error('Error saving recent search:', error);
-    }
-  };
-
-  const fetchFriendshipStatuses = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const statuses: FriendshipStatuses = {};
-      for (const result of userResults) {
-        const { data, error } = await supabase.rpc('check_friendship_status', {
-          user1: user.id,
-          user2: result.id
-        });
-
-        if (error) {
-          console.error('Error checking friendship status:', error);
-          continue;
-        }
-        
-        if (data !== null) {
-          statuses[result.id] = data as FriendshipStatus;
-        } else {
-          statuses[result.id] = 'not_friends';
-        }
-      }
-      setFriendshipStatuses(statuses);
-    } catch (error) {
-      console.error('Error fetching friendship status:', error);
-    }
-  };
-
-  const handleFriendRequest = async (receiverId: string) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        Alert.alert('Error', 'Please sign in to send friend requests');
-        return;
-      }
-
-      const { error } = await supabase.rpc('send_friend_request', {
-        sender: user.id,
-        receiver: receiverId
-      });
-
-      if (error) throw error;
-
-      // Update local state immediately
-      setFriendshipStatuses(prev => ({
-        ...prev,
-        [receiverId]: 'pending'
-      }));
-    } catch (error) {
-      console.error('Error sending friend request:', error);
-      Alert.alert('Error', 'Failed to send friend request');
-    }
-  };
-
-  const handleCancelRequest = async (receiverId: string) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        Alert.alert('Error', 'Please sign in to cancel friend requests');
-        return;
-      }
-
-      // Delete the friend request directly from the table
-      const { error } = await supabase
-        .from('friend_requests')
-        .delete()
-        .match({
-          sender_id: user.id,
-          receiver_id: receiverId
-        });
-
-      if (error) throw error;
-
-      // Update local state immediately
-      setFriendshipStatuses(prev => ({
-        ...prev,
-        [receiverId]: 'not_friends'
-      }));
-    } catch (error) {
-      console.error('Error canceling friend request:', error);
-      Alert.alert('Error', 'Failed to cancel friend request');
     }
   };
 
@@ -243,37 +145,6 @@ const SearchScreen = () => {
       pathname: '/searchProfileView',
       params: { userId: user.id }
     });
-  };
-
-  const getFriendButtonText = (userId: string) => {
-    switch (friendshipStatuses[userId]) {
-      case 'friends':
-        return 'Friends';
-      case 'pending':
-        return '• Pending';
-      default:
-        return 'Add Friend';
-    }
-  };
-
-  const getFriendButtonStyle = (userId: string) => {
-    const baseStyle = styles.followButton;
-    switch (friendshipStatuses[userId]) {
-      case 'friends':
-        return [baseStyle, styles.friendsButton];
-      case 'pending':
-        return [baseStyle, styles.pendingButton];
-      default:
-        return baseStyle;
-    }
-  };
-
-  const getFriendButtonTextStyle = (userId: string) => {
-    const baseStyle = styles.followButtonText;
-    if (friendshipStatuses[userId] === 'pending') {
-      return [baseStyle, { color: '#FF9500' }];
-    }
-    return baseStyle;
   };
 
   useEffect(() => {
@@ -362,25 +233,7 @@ const SearchScreen = () => {
                       <Text style={styles.userName}>{user.name}</Text>
                       <Text style={styles.userAge}>{user.age} years old</Text>
                     </View>
-                    <View style={styles.actionButtons}>
-                      <TouchableOpacity 
-                        style={getFriendButtonStyle(user.id)}
-                        onPress={() => handleFriendRequest(user.id)}
-                        disabled={friendshipStatuses[user.id] === 'friends' || friendshipStatuses[user.id] === 'pending'}
-                      >
-                        <Text style={getFriendButtonTextStyle(user.id)}>
-                          {getFriendButtonText(user.id)}
-                        </Text>
-                      </TouchableOpacity>
-                      {friendshipStatuses[user.id] === 'pending' && (
-                        <TouchableOpacity 
-                          style={styles.cancelButton}
-                          onPress={() => handleCancelRequest(user.id)}
-                        >
-                          <Text style={styles.cancelButtonText}>Cancel</Text>
-                        </TouchableOpacity>
-                      )}
-                    </View>
+                    <FriendButton userId={user.id} />
                   </TouchableOpacity>
                 ))}
               </>
@@ -508,46 +361,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     marginTop: 2,
-  },
-  followButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 16,
-    minWidth: 100,
-    alignItems: 'center',
-  },
-  friendsButton: {
-    backgroundColor: '#34C759',
-  },
-  pendingButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#FF9500',
-  },
-  followButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  cancelButton: {
-    backgroundColor: 'transparent',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#FF3B30',
-  },
-  cancelButtonText: {
-    color: '#FF3B30',
-    fontSize: 14,
-    fontWeight: '600',
   },
   resultsSectionTitle: {
     fontSize: 18,

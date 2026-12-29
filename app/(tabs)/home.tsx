@@ -99,7 +99,7 @@ const DailyUpdateCard = () => {
 
       <View style={styles.statsSection}>
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>42.5 km</Text>
+          <Text style={styles.statValue}>42.5 mi</Text>
           <Text style={styles.statLabel}>Total Distance</Text>
         </View>
         <View style={styles.statItem}>

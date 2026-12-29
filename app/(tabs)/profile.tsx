@@ -14,6 +14,7 @@ import {
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
+import { acceptFriendRequest, declineFriendRequest } from '@/lib/friends';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RECENT_SEARCHES_KEY } from '@/constants/storageKeys';
@@ -75,6 +76,7 @@ export default function ProfileScreen() {
   const [showFriendRequests, setShowFriendRequests] = useState(false);
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [loadingRequests, setLoadingRequests] = useState(false);
+  const [processingRequest, setProcessingRequest] = useState(false);
 
   useEffect(() => {
     fetchProfile();
@@ -228,35 +230,9 @@ export default function ProfileScreen() {
   };
 
   const handleFriendRequest = async (requestId: string, accept: boolean) => {
+    setProcessingRequest(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      if (accept) {
-        // First create the friendship
-        const request = friendRequests.find(r => r.id === requestId);
-        if (!request) return;
-
-        const { error: friendshipError } = await supabase
-          .from('friendships')
-          .insert({
-            user1_id: request.sender.id,
-            user2_id: user.id,
-            created_at: new Date().toISOString()
-          });
-
-        if (friendshipError) throw friendshipError;
-      }
-
-      // Update the request status
-      const { error: requestError } = await supabase
-        .from('friend_requests')
-        .update({ 
-          status: accept ? 'accepted' : 'rejected'
-        })
-        .eq('id', requestId);
-
-      if (requestError) throw requestError;
+      await (accept ? acceptFriendRequest(requestId) : declineFriendRequest(requestId));
 
       // Remove the request from the list
       setFriendRequests(prev => prev.filter(r => r.id !== requestId));
@@ -271,6 +247,9 @@ export default function ProfileScreen() {
     } catch (error) {
       console.error('Error handling friend request:', error);
       Alert.alert('Error', 'Failed to process friend request');
+      fetchFriendRequests();
+    } finally {
+      setProcessingRequest(false);
     }
   };
 
@@ -356,12 +335,14 @@ export default function ProfileScreen() {
                     <TouchableOpacity
                       style={[styles.requestButton, styles.acceptButton]}
                       onPress={() => handleFriendRequest(item.id, true)}
+                      disabled={processingRequest}
                     >
                       <Text style={styles.buttonText}>Accept</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[styles.requestButton, styles.rejectButton]}
                       onPress={() => handleFriendRequest(item.id, false)}
+                      disabled={processingRequest}
                     >
                       <Text style={[styles.buttonText, styles.rejectText]}>Decline</Text>
                     </TouchableOpacity>
@@ -429,7 +410,7 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.statItem}>
             <Text style={styles.statValue}>{stats.totalDistance}</Text>
-            <Text style={styles.statLabel}>Kilometers</Text>
+            <Text style={styles.statLabel}>Miles</Text>
           </View>
           <TouchableOpacity 
             style={styles.statItem}
@@ -488,7 +469,7 @@ export default function ProfileScreen() {
                     {log.distance && (
                       <View style={styles.statRow}>
                         <Ionicons name="map-outline" size={16} color="#666" />
-                        <Text style={styles.statText}>{log.distance}km</Text>
+                        <Text style={styles.statText}>{log.distance} mi</Text>
                       </View>
                     )}
                   </View>

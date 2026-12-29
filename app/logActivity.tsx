@@ -17,7 +17,6 @@ interface LogActivityFormData {
 interface Friend {
   id: string;
   name: string;
-  full_name: string;
   avatar_url: string | null;
 }
 
@@ -25,13 +24,11 @@ interface FriendshipResponse {
   user1: {
     id: string;
     name: string;
-    full_name: string;
     avatar_url: string | null;
   };
   user2: {
     id: string;
     name: string;
-    full_name: string;
     avatar_url: string | null;
   };
 }
@@ -68,8 +65,8 @@ const LogActivityScreen = () => {
   };
 
   const validateForm = () => {
-    if (!formData.duration) {
-      Alert.alert('Error', 'Please enter a duration');
+    if (!(parseInt(formData.duration, 10) > 0)) {
+      Alert.alert('Error', 'Please enter a duration of at least 1 minute');
       return false;
     }
     return true;
@@ -88,11 +85,10 @@ const LogActivityScreen = () => {
       const { data, error } = await supabase
         .from('friendships')
         .select(`
-          user2:user2_id (id, name, full_name, avatar_url),
-          user1:user1_id (id, name, full_name, avatar_url)
+          user2:user2_id (id, name, avatar_url),
+          user1:user1_id (id, name, avatar_url)
         `)
         .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`)
-        .eq('status', 'accepted')
         .returns<FriendshipResponse[]>();
 
       if (error) throw error;
@@ -102,7 +98,6 @@ const LogActivityScreen = () => {
         return {
           id: friend.id,
           name: friend.name,
-          full_name: friend.full_name,
           avatar_url: friend.avatar_url
         };
       });
@@ -137,7 +132,7 @@ const LogActivityScreen = () => {
         activity_id: activityId,
         user_id: user.id,
         date: formData.date.toISOString(),
-        duration: parseInt(formData.duration, 10) || 0,
+        duration: parseInt(formData.duration, 10),
         distance: parseFloat(formData.distance) || null,
         notes: formData.notes || null,
         created_at: new Date().toISOString(),
@@ -151,7 +146,9 @@ const LogActivityScreen = () => {
 
       if (logError) throw logError;
 
-      // Create friend invites
+      // Create friend invites. The log is already saved, so a failure here must
+      // not ask the user to try again, or they would log the activity twice.
+      let invitesFailed = false;
       if (formData.selectedFriends.length > 0) {
         const invites = formData.selectedFriends.map(friendId => ({
           sender_id: user.id,
@@ -164,12 +161,17 @@ const LogActivityScreen = () => {
           .from('friend_invites')
           .insert(invites);
 
-        if (inviteError) throw inviteError;
+        if (inviteError) {
+          console.error('Error inviting friends:', inviteError);
+          invitesFailed = true;
+        }
       }
 
       Alert.alert(
         'Success',
-        'Activity logged successfully!',
+        invitesFailed
+          ? "Your activity was logged, but we couldn't invite your friends."
+          : 'Activity logged successfully!',
         [{ text: 'OK', onPress: () => router.back() }]
       );
     } catch (error) {
@@ -302,11 +304,11 @@ const LogActivityScreen = () => {
                           />
                         ) : (
                           <Text style={styles.avatarText}>
-                            {friend.full_name.charAt(0)}
+                            {friend.name.charAt(0)}
                           </Text>
                         )}
                       </View>
-                      <Text style={styles.friendName}>{friend.full_name}</Text>
+                      <Text style={styles.friendName}>{friend.name}</Text>
                       {formData.selectedFriends.includes(friend.id) && (
                         <Ionicons name="checkmark-circle" size={20} color="#4B7BF5" />
                       )}

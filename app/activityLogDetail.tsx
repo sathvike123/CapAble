@@ -182,7 +182,7 @@ export default function ActivityLogDetailScreen() {
             <View style={styles.statItem}>
               <Ionicons name="map-outline" size={24} color="#4B7BF5" />
               <Text style={styles.statValue}>{activityLog.distance}</Text>
-              <Text style={styles.statLabel}>Kilometers</Text>
+              <Text style={styles.statLabel}>Miles</Text>
             </View>
           )}
         </View>
