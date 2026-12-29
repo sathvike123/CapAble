@@ -15,6 +15,7 @@ import {
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
+import { getActivityIcon } from '@/constants/activityIcons';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'base64-arraybuffer';
@@ -316,11 +317,7 @@ export default function CreatePostScreen() {
                     }}
                   >
                     <Ionicons 
-                      name={
-                        activity.category === 'running' ? 'fitness' : 
-                        activity.category === 'cycling' ? 'bicycle' : 
-                        activity.category === 'walking' ? 'walk' : 'body'
-                      } 
+                      name={getActivityIcon(activity.category)} 
                       size={20} 
                       color={selectedActivity?.id === activity.id ? '#fff' : '#4B7BF5'} 
                     />

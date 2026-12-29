@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Modal,
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { getActivityIcon } from '@/constants/activityIcons';
+import DateTimeField from '@/components/DateTimeField';
 
 interface Activity {
   id: string;
@@ -61,6 +62,7 @@ const CreateCommunityEventScreen = () => {
           max_participants: parseInt(maxParticipants),
           activity_id: selectedActivity.id,
           created_by: user.id,
+          is_public: true,
           accessibility_features: accessibilityFeatures.split(',').map(f => f.trim()),
         });
 
@@ -104,9 +106,7 @@ const CreateCommunityEventScreen = () => {
                 <View style={styles.activityItemContent}>
                   <View style={styles.activityIcon}>
                     <Ionicons 
-                      name={item.category === 'running' ? 'fitness' : 
-                            item.category === 'cycling' ? 'bicycle' : 
-                            item.category === 'walking' ? 'walk' : 'body'} 
+                      name={getActivityIcon(item.category)} 
                       size={24} 
                       color="#4B7BF5" 
                     />
@@ -146,9 +146,7 @@ const CreateCommunityEventScreen = () => {
           {selectedActivity ? (
             <View style={styles.selectedActivityContainer}>
               <Ionicons 
-                name={selectedActivity.category === 'running' ? 'fitness' : 
-                      selectedActivity.category === 'cycling' ? 'bicycle' : 
-                      selectedActivity.category === 'walking' ? 'walk' : 'body'} 
+                name={getActivityIcon(selectedActivity.category)} 
                 size={24} 
                 color="#4B7BF5" 
               />
@@ -187,13 +185,7 @@ const CreateCommunityEventScreen = () => {
         />
 
         <Text style={styles.label}>Date and Time</Text>
-        <DateTimePicker
-          value={date}
-          mode="datetime"
-          onChange={(event, selectedDate) => {
-            setDate(selectedDate || date);
-          }}
-        />
+        <DateTimeField value={date} onChange={setDate} />
 
         <Text style={styles.label}>Maximum Participants</Text>
         <TextInput

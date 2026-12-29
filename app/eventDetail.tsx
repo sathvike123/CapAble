@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Activi
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 
 interface Event {
@@ -11,112 +10,131 @@ interface Event {
   title: string;
   location: string;
   date: string;
-  description?: string;
-  participants: number;
+  description: string | null;
   accessibility_features: string[];
-  activity_id: string;
   created_by: string;
-  max_participants?: number;
+  max_participants: number | null;
 }
 
 const EventDetailScreen = () => {
-  const params = useLocalSearchParams();
+  const { id: eventId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [participantCount, setParticipantCount] = useState(0);
   const [isParticipating, setIsParticipating] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [creatorName, setCreatorName] = useState('');
 
   useEffect(() => {
     fetchEventDetails();
-  }, []);
+  }, [eventId]);
 
   const fetchEventDetails = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
-      // In a real app, this would fetch from the database
-      // For demo purposes, we'll use sample data
-      if (params.id === '1') {
-        setEvent({
-          id: '1',
-          title: 'Adaptive Hiking Meetup',
-          location: 'Green Hill Park',
-          date: '2025-02-23T10:00:00Z',
-          description: 'Join us for an inclusive hiking experience at Green Hill Park. This event is designed for all ability levels with accessible trails and support staff available.',
-          participants: 12,
-          accessibility_features: ['Wheelchair Ramp', 'Paved Trails'],
-          activity_id: '123',
-          created_by: 'user1',
-          max_participants: 20
-        });
-        setCreatorName('John Doe');
-      } else if (params.id === '2') {
-        setEvent({
-          id: '2',
-          title: 'Kayaking for All',
-          location: 'River Bend',
-          date: '2025-02-24T09:00:00Z',
-          description: 'Experience the joy of kayaking with our adaptive equipment and trained staff. All skill levels welcome!',
-          participants: 8,
-          accessibility_features: ['Life Jackets', 'Assistance Available'],
-          activity_id: '124',
-          created_by: 'user2',
-          max_participants: 15
-        });
-        setCreatorName('Jane Smith');
+      const { data, error } = await supabase
+        .from('community_events')
+        .select('*')
+        .eq('id', eventId)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) {
+        setEvent(null);
+        return;
       }
-      
-      // Check if user is participating
-      setIsParticipating(Math.random() > 0.5); // Random for demo
+
+      // The event can still be shown if either of these fails
+      const [{ data: creator, error: creatorError }] = await Promise.all([
+        supabase.from('profiles').select('name').eq('id', data.created_by).maybeSingle(),
+        fetchParticipation(),
+      ]);
+      if (creatorError) console.error('Error fetching event organizer:', creatorError);
+
+      setCreatorName(creator?.name || 'Unknown');
+      setEvent({
+        ...data,
+        accessibility_features: (data.accessibility_features || []).filter(Boolean),
+      });
     } catch (error) {
       console.error('Error fetching event details:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleJoinEvent = () => {
-    if (isParticipating) {
-      Alert.alert(
-        'Leave Event',
-        'Are you sure you want to leave this event?',
-        [
-          {
-            text: 'Cancel',
-            style: 'cancel',
-          },
-          {
-            text: 'Leave',
-            style: 'destructive',
-            onPress: () => {
-              // In a real app, this would update the database
-              setIsParticipating(false);
-              if (event) {
-                setEvent({
-                  ...event,
-                  participants: event.participants - 1
-                });
-              }
-            },
-          },
-        ]
-      );
-    } else {
-      // In a real app, this would update the database
-      setIsParticipating(true);
-      if (event) {
-        setEvent({
-          ...event,
-          participants: event.participants + 1
-        });
+  const fetchParticipation = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+
+    const { data, count, error } = await supabase
+      .from('event_participants')
+      .select('user_id', { count: 'exact' })
+      .eq('event_id', eventId);
+
+    if (error) {
+      console.error('Error fetching participants:', error);
+      return;
+    }
+    setParticipantCount(count || 0);
+    setIsParticipating(data.some(participant => participant.user_id === user?.id));
+  };
+
+  const updateParticipation = async (join: boolean) => {
+    setUpdating(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        Alert.alert('Error', 'Please sign in to join events');
+        return;
       }
+
+      const { error } = join
+        ? await supabase
+            .from('event_participants')
+            .insert({ event_id: eventId, user_id: user.id })
+        : await supabase
+            .from('event_participants')
+            .delete()
+            .match({ event_id: eventId, user_id: user.id });
+
+      if (error?.message === 'event_full') {
+        Alert.alert('Event Full', 'There are no places left for this event.');
+      } else if (error && error.code !== '23505') { // 23505: already joined
+        throw error;
+      }
+
+      await fetchParticipation();
+    } catch (error) {
+      console.error('Error updating participation:', error);
+      Alert.alert('Error', join ? 'Failed to join event' : 'Failed to leave event');
+    } finally {
+      setUpdating(false);
     }
   };
 
-  if (loading || !event) {
+  const handleJoinEvent = () => {
+    if (!isParticipating) {
+      updateParticipation(true);
+      return;
+    }
+    Alert.alert(
+      'Leave Event',
+      'Are you sure you want to leave this event?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Leave', style: 'destructive', onPress: () => updateParticipation(false) },
+      ]
+    );
+  };
+
+  if (loading) {
     return (
       <View style={styles.loadingContainer}>
+        <Stack.Screen options={{ title: 'Event' }} />
         <StatusBar barStyle="dark-content" />
         <ActivityIndicator size="large" color="#4B7BF5" />
         <Text style={styles.loadingText}>Loading event details...</Text>
@@ -124,6 +142,26 @@ const EventDetailScreen = () => {
     );
   }
 
+  if (!event) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Stack.Screen options={{ title: 'Event' }} />
+        <StatusBar barStyle="dark-content" />
+        <Ionicons name="alert-circle-outline" size={48} color="#666" />
+        <Text style={styles.loadingText}>
+          {loadFailed ? "Couldn't load this event" : 'Event not found'}
+        </Text>
+        <TouchableOpacity
+          style={[styles.joinButton, { marginTop: 20 }]}
+          onPress={loadFailed ? fetchEventDetails : () => router.back()}
+        >
+          <Text style={styles.joinButtonText}>{loadFailed ? 'Try Again' : 'Go Back'}</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const isFull = event.max_participants !== null && participantCount >= event.max_participants;
   const eventDate = new Date(event.date);
   const formattedDate = eventDate.toLocaleDateString('en-US', {
     year: 'numeric',
@@ -140,7 +178,7 @@ const EventDetailScreen = () => {
       <StatusBar barStyle="light-content" />
       <Stack.Screen 
         options={{
-          title: event?.title || '',
+          title: event.title,
           headerTransparent: true,
           headerTintColor: 'white',
           headerShadowVisible: false,
@@ -172,7 +210,7 @@ const EventDetailScreen = () => {
               <View style={styles.participantsContainer}>
                 <Ionicons name="people" size={24} color="white" />
                 <Text style={styles.participantsText}>
-                  {event.participants} / {event.max_participants || 'Unlimited'} participants
+                  {participantCount} / {event.max_participants ?? 'Unlimited'} participants
                 </Text>
               </View>
             </View>
@@ -185,6 +223,9 @@ const EventDetailScreen = () => {
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Accessibility Features</Text>
             <View style={styles.featuresContainer}>
+              {event.accessibility_features.length === 0 && (
+                <Text style={styles.descriptionText}>None listed</Text>
+              )}
               {event.accessibility_features.map((feature, index) => (
                 <View key={index} style={styles.featureTag}>
                   <Ionicons name="checkmark-circle" size={20} color="#4CAF50" style={styles.featureIcon} />
@@ -235,10 +276,15 @@ const EventDetailScreen = () => {
             isParticipating ? styles.leaveButton : {}
           ]}
           onPress={handleJoinEvent}
+          disabled={updating || (isFull && !isParticipating)}
         >
-          <Text style={styles.joinButtonText}>
-            {isParticipating ? 'Leave Event' : 'Join Event'}
-          </Text>
+          {updating ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.joinButtonText}>
+              {isParticipating ? 'Leave Event' : isFull ? 'Event Full' : 'Join Event'}
+            </Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>

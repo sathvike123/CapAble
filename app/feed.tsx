@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndi
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
+import { getActivityIcon } from '@/constants/activityIcons';
 import { format } from 'date-fns';
 
 interface Post {
@@ -129,9 +130,7 @@ export default function FeedScreen() {
         {item.activity && (
           <View style={styles.activityTag}>
             <Ionicons 
-              name={item.activity.category === 'running' ? 'fitness' : 
-                    item.activity.category === 'cycling' ? 'bicycle' : 
-                    item.activity.category === 'walking' ? 'walk' : 'body'} 
+              name={getActivityIcon(item.activity.category)} 
               size={16} 
               color="#4B7BF5" 
             />

@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
-import { useRouter, Stack } from 'expo-router';
+import { useRouter, useFocusEffect, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface Event {
@@ -78,12 +78,12 @@ const CommunityScreen = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  useEffect(() => {
+  // Reload whenever the tab is shown, so newly created events appear
+  useFocusEffect(useCallback(() => {
     fetchEvents();
-  }, []);
+  }, []));
 
   const fetchEvents = async () => {
-    setLoading(true);
     try {
       const { data, error } = await supabase
         .from('community_events')
@@ -109,35 +109,6 @@ const CommunityScreen = () => {
   const handleEventPress = (eventId: string) => {
     router.push(`/eventDetail?id=${eventId}`);
   };
-
-  // For demo purposes, let's add some sample events if none exist
-  useEffect(() => {
-    if (!loading && events.length === 0) {
-      const sampleEvents: Event[] = [
-        {
-          id: '1',
-          title: 'Adaptive Hiking Meetup',
-          location: 'Green Hill Park',
-          date: '2025-02-23T10:00:00Z',
-          participants: 12,
-          accessibility_features: ['Wheelchair Ramp', 'Paved Trails'],
-          activity_id: '123',
-          created_by: 'user1'
-        },
-        {
-          id: '2',
-          title: 'Kayaking for All',
-          location: 'River Bend',
-          date: '2025-02-24T09:00:00Z',
-          participants: 8,
-          accessibility_features: ['Life Jackets', 'Assistance Available'],
-          activity_id: '124',
-          created_by: 'user2'
-        }
-      ];
-      setEvents(sampleEvents);
-    }
-  }, [loading, events]);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>

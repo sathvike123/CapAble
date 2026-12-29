@@ -15,6 +15,8 @@ import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { LinearGradient } from 'expo-linear-gradient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { RECENT_SEARCHES_KEY } from '@/constants/storageKeys';
 
 interface ActivityLog {
   id: string;
@@ -272,6 +274,31 @@ export default function ProfileScreen() {
     }
   };
 
+  const signOut = async () => {
+    try {
+      // 'local' signs out this device only
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+
+      await AsyncStorage.removeItem(RECENT_SEARCHES_KEY)
+        .catch(error => console.error('Error clearing recent searches:', error));
+
+      // Clear the history so Back can't return to signed-in screens
+      if (router.canDismiss()) router.dismissAll();
+      router.replace('/splash');
+    } catch (error) {
+      console.error('Sign out error:', error);
+      Alert.alert('Error', 'Failed to sign out. Please try again.');
+    }
+  };
+
+  const handleSignOut = () => {
+    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign Out', style: 'destructive', onPress: signOut },
+    ]);
+  };
+
   const renderFriendRequestsModal = () => (
     <Modal
       visible={showFriendRequests}
@@ -475,6 +502,10 @@ export default function ProfileScreen() {
             ))
           )}
         </View>
+
+        <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
+          <Text style={styles.signOutText}>Sign Out</Text>
+        </TouchableOpacity>
       </ScrollView>
 
       {renderFriendRequestsModal()}
@@ -620,6 +651,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     fontStyle: 'italic',
+  },
+  signOutButton: {
+    alignItems: 'center',
+    padding: 16,
+    marginHorizontal: 16,
+    marginBottom: 32,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FF3B30',
+  },
+  signOutText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FF3B30',
   },
   friendRequestsButton: {
     flexDirection: 'row',

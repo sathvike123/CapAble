@@ -16,6 +16,7 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { RECENT_SEARCHES_KEY } from '@/constants/storageKeys';
 
 interface User {
   id: string;
@@ -40,7 +41,6 @@ interface FriendshipStatuses {
   [key: string]: FriendshipStatus;
 }
 
-const RECENT_SEARCHES_KEY = 'recent_searches';
 const MAX_RECENT_SEARCHES = 5;
 
 const SearchScreen = () => {

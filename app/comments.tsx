@@ -95,9 +95,6 @@ export default function CommentsScreen() {
 
       if (error) throw error;
 
-      // Update comments count in the post
-      await supabase.rpc('increment_comments_count', { post_id: postId });
-
       setComments(prev => [...prev, data]);
       setNewComment('');
     } catch (error) {

@@ -16,7 +16,7 @@ import {
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimeField from '@/components/DateTimeField';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface AccessibilityFeature {
@@ -54,7 +54,6 @@ const CreateGroupEventScreen = () => {
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
   const [date, setDate] = useState(new Date());
-  const [showDatePicker, setShowDatePicker] = useState(false);
   const [maxParticipants, setMaxParticipants] = useState('10');
   const [accessibilityFeatures, setAccessibilityFeatures] = useState<AccessibilityFeature[]>([
     { id: '1', name: 'Wheelchair Ramp', selected: false },
@@ -148,13 +147,6 @@ const CreateGroupEventScreen = () => {
           : feature
       )
     );
-  };
-
-  const handleDateChange = (event: any, selectedDate?: Date) => {
-    setShowDatePicker(false);
-    if (selectedDate) {
-      setDate(selectedDate);
-    }
   };
 
   const validateForm = () => {
@@ -352,23 +344,7 @@ const CreateGroupEventScreen = () => {
 
             <View style={styles.inputContainer}>
               <Text style={styles.inputLabel}>Date & Time</Text>
-              <TouchableOpacity 
-                style={styles.datePickerButton}
-                onPress={() => setShowDatePicker(true)}
-              >
-                <Text style={styles.dateText}>
-                  {date.toLocaleDateString()} at {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </Text>
-                <Ionicons name="calendar-outline" size={24} color="#666" />
-              </TouchableOpacity>
-              {showDatePicker && (
-                <DateTimePicker
-                  value={date}
-                  mode="datetime"
-                  display="default"
-                  onChange={handleDateChange}
-                />
-              )}
+              <DateTimeField value={date} onChange={setDate} />
             </View>
 
             <View style={styles.inputContainer}>
@@ -595,20 +571,6 @@ const styles = StyleSheet.create({
   },
   numberInput: {
     width: '30%',
-  },
-  datePickerButton: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: '#F5F5F5',
-    borderRadius: 8,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-  },
-  dateText: {
-    fontSize: 16,
-    color: '#333',
   },
   featuresGrid: {
     flexDirection: 'row',

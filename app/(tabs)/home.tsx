@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, Dimensions, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { supabase } from '@/lib/supabase';
 import AppGradient from '@/components/AppGradient';
 
 interface Event {
@@ -32,7 +33,7 @@ const ACTIVITY_OPTIONS = [
     gradient: ['#4CAF50', '#388E3C'] as [string, string]
   },
   { 
-    id: 'cycling',
+    id: 'biking', // must match the category saved in the database
     name: "Cycling",
     icon: 'bicycle' as const,
     color: '#2196F3',
@@ -133,38 +134,26 @@ const HomeScreen = () => {
   const [events, setEvents] = useState<Event[]>([]);
   const router = useRouter();
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     fetchEvents();
-  }, []);
+  }, []));
 
   const fetchEvents = async () => {
     try {
-      // In a real app, this would fetch from the database
-      // For demo purposes, we'll use sample data
-      const sampleEvents: Event[] = [
-        {
-          id: '1',
-          title: 'Adaptive Hiking Meetup',
-          location: 'Green Hill Park',
-          date: '2025-02-23T10:00:00Z',
-          participants: 12,
-          accessibility_features: ['Wheelchair Ramp', 'Paved Trails'],
-          activity_id: '123',
-          created_by: 'user1'
-        },
-        {
-          id: '2',
-          title: 'Kayaking for All',
-          location: 'River Bend',
-          date: '2025-02-24T09:00:00Z',
-          participants: 8,
-          accessibility_features: ['Life Jackets', 'Assistance Available'],
-          activity_id: '124',
-          created_by: 'user2'
-        }
-      ];
-      
-      setEvents(sampleEvents);
+      const { data, error } = await supabase
+        .from('community_events')
+        .select('*')
+        .not('is_public', 'is', false)
+        .gte('date', new Date().toISOString())
+        .order('date', { ascending: true })
+        .limit(3);
+
+      if (error) throw error;
+
+      setEvents((data || []).map(event => ({
+        ...event,
+        accessibility_features: event.accessibility_features || []
+      })));
     } catch (error) {
       console.error('Error fetching events:', error);
     }

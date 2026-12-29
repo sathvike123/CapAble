@@ -77,7 +77,7 @@ export default function FriendsListScreen() {
     <TouchableOpacity
       style={styles.friendItem}
       onPress={() => router.push({
-        pathname: '/profile',
+        pathname: '/searchProfileView',
         params: { userId: item.id }
       })}
     >

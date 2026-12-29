@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Alert, Platform, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Alert, Platform, ScrollView, TouchableOpacity } from 'react-native';
 import { Input, Button } from '@rneui/themed';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useRouter } from 'expo-router';
@@ -9,6 +9,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 const Authentication = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [appleAuthAvailable, setAppleAuthAvailable] = useState(false);
   const router = useRouter();
@@ -71,7 +73,6 @@ const Authentication = () => {
       if (error) throw error;
       
       if (data?.user) {
-        console.log('User signed in:', data.user);
         await handleProfileCheck(data.user.id);
       }
     } catch (error: any) {
@@ -80,6 +81,50 @@ const Authentication = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const signUpWithEmail = async () => {
+    if (!email.trim() || !password) {
+      Alert.alert('Error', 'Please enter both email and password');
+      return;
+    }
+    if (password !== confirmPassword) {
+      Alert.alert('Error', 'Passwords do not match');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) throw error;
+
+      if (data.session && data.user) {
+        await handleProfileCheck(data.user.id);
+      } else {
+        // No session means Supabase is waiting for the email to be confirmed.
+        // It responds the same way if the address already has an account.
+        toggleMode();
+        Alert.alert(
+          'Check your email',
+          'Tap the link we sent you to confirm your account, then sign in. If you already have an account, just sign in.'
+        );
+      }
+    } catch (error: any) {
+      console.error('Sign up error:', error);
+      Alert.alert('Sign Up Error', error.message || 'Failed to create account');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleMode = () => {
+    setIsSignUp(prev => !prev);
+    setPassword('');
+    setConfirmPassword('');
   };
 
   const handleAppleSignIn = async () => {
@@ -101,7 +146,6 @@ const Authentication = () => {
         if (error) throw error;
         
         if (data?.user) {
-          console.log('Apple sign-in successful:', data.user);
           await handleProfileCheck(data.user.id);
         }
       }
@@ -155,14 +199,37 @@ const Authentication = () => {
             disabled={loading}
           />
 
+          {isSignUp && (
+            <Input
+              placeholder="Confirm password"
+              onChangeText={setConfirmPassword}
+              value={confirmPassword}
+              secureTextEntry
+              inputStyle={styles.inputText}
+              containerStyle={styles.inputContainer}
+              inputContainerStyle={styles.inputField}
+              disabled={loading}
+            />
+          )}
+
           <Button
-            title="Sign in"
-            onPress={signInWithEmail}
+            title={isSignUp ? 'Create account' : 'Sign in'}
+            onPress={isSignUp ? signUpWithEmail : signInWithEmail}
             loading={loading}
             disabled={loading}
             buttonStyle={styles.signInButton}
             titleStyle={styles.signInButtonText}
           />
+
+          <TouchableOpacity
+            style={styles.toggleButton}
+            onPress={toggleMode}
+            disabled={loading}
+          >
+            <Text style={styles.toggleText}>
+              {isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'}
+            </Text>
+          </TouchableOpacity>
 
           {Platform.OS === 'ios' && appleAuthAvailable && (
             <>
@@ -252,6 +319,14 @@ const styles = StyleSheet.create({
   signInButtonText: {
     fontSize: 16,
     fontWeight: '600',
+  },
+  toggleButton: {
+    alignItems: 'center',
+    paddingVertical: 14,
+  },
+  toggleText: {
+    color: '#2E3192',
+    fontSize: 15,
   },
   dividerContainer: {
     flexDirection: 'row',

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
+import { getActivityIcon } from '@/constants/activityIcons';
 
 interface Activity {
   id: string;
@@ -17,19 +18,6 @@ interface Activity {
 }
 
 const ActivityCard = ({ activity, onPress }: { activity: Activity; onPress: () => void }) => {
-  const getActivityIcon = (category: string) => {
-    switch (category.toLowerCase()) {
-      case 'running':
-        return 'fitness';
-      case 'walking':
-        return 'walk';
-      case 'cycling':
-        return 'bicycle';
-      default:
-        return 'body';
-    }
-  };
-
   return (
     <TouchableOpacity style={styles.activityCard} onPress={onPress}>
       <View style={styles.iconContainer}>
