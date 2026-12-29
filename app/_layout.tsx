@@ -9,6 +9,7 @@ export default function RootLayout() {
         <Stack>
             <Stack.Screen name="splash" options={{ headerShown: false }} />
             <Stack.Screen name="authentication" options={{ title: 'Sign In', headerShown: false }} />
+            <Stack.Screen name="resetPassword" options={{ headerShown: false }} />
             <Stack.Screen 
                 name="profileSetup" 
                 options={{ 

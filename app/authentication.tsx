@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Alert, Platform, ScrollView, TouchableOpacity }
 import { Input, Button } from '@rneui/themed';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useRouter } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { supabase } from '@/lib/supabase';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -121,6 +122,31 @@ const Authentication = () => {
     }
   };
 
+  const sendResetLink = async () => {
+    if (!email.trim()) {
+      Alert.alert('Enter your email', 'Type your email address above, then tap "Forgot password?" again.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: Linking.createURL('resetPassword'),
+      });
+      if (error) throw error;
+
+      Alert.alert(
+        'Check your email',
+        "If there's an account for this address, we've sent a link to reset the password. Open it on this phone."
+      );
+    } catch (error: any) {
+      console.error('Password reset error:', error);
+      Alert.alert('Error', error.message || 'Failed to send reset email');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const toggleMode = () => {
     setIsSignUp(prev => !prev);
     setPassword('');
@@ -220,6 +246,16 @@ const Authentication = () => {
             buttonStyle={styles.signInButton}
             titleStyle={styles.signInButtonText}
           />
+
+          {!isSignUp && (
+            <TouchableOpacity
+              style={styles.toggleButton}
+              onPress={sendResetLink}
+              disabled={loading}
+            >
+              <Text style={styles.toggleText}>Forgot password?</Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             style={styles.toggleButton}
