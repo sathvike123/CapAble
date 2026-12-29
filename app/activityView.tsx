@@ -1,8 +1,9 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Animated, Alert } from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
+import { getActivityStats } from '@/lib/activityStats';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -39,7 +40,6 @@ const ActivityView = () => {
 
   React.useEffect(() => {
     fetchActivityDetails();
-    fetchActivityLogs();
     
     // Fade in animation when component mounts
     Animated.timing(fadeAnim, {
@@ -48,6 +48,11 @@ const ActivityView = () => {
       useNativeDriver: true,
     }).start();
   }, []);
+
+  // Reload on return, so an activity you just logged is counted
+  useFocusEffect(React.useCallback(() => {
+    fetchActivityLogs();
+  }, []));
 
   const fetchActivityLogs = async () => {
     try {
@@ -66,17 +71,12 @@ const ActivityView = () => {
 
       setActivityLogs(data || []);
 
-      // Calculate stats
-      if (data && data.length > 0) {
-        const totalDuration = data.reduce((sum, log) => sum + log.duration, 0);
-        const totalDistance = data.reduce((sum, log) => sum + (log.distance || 0), 0);
-        
-        setStats({
-          totalSessions: data.length,
-          averageDuration: Math.round(totalDuration / data.length),
-          totalDistance: Number(totalDistance.toFixed(2))
-        });
-      }
+      const { sessions, totalDuration, totalDistance } = await getActivityStats(user.id, String(params.id));
+      setStats({
+        totalSessions: sessions,
+        averageDuration: sessions > 0 ? Math.round(totalDuration / sessions) : 0,
+        totalDistance,
+      });
     } catch (error) {
       console.error('Error fetching activity logs:', error);
     }

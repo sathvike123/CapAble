@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,9 +11,10 @@ import {
   FlatList,
   Alert,
 } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
+import { getActivityStats } from '@/lib/activityStats';
 import { acceptFriendRequest, declineFriendRequest } from '@/lib/friends';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -78,10 +79,11 @@ export default function ProfileScreen() {
   const [loadingRequests, setLoadingRequests] = useState(false);
   const [processingRequest, setProcessingRequest] = useState(false);
 
-  useEffect(() => {
+  // Reload whenever the tab is shown, so new logs and friends are counted
+  useFocusEffect(useCallback(() => {
     fetchProfile();
     fetchRecentActivityLogs();
-  }, []);
+  }, []));
 
   useEffect(() => {
     if (showFriendRequests) {
@@ -96,13 +98,12 @@ export default function ProfileScreen() {
 
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('*')
+        .select('*, pfpUrl:avatar_url')
         .eq('id', user.id)
         .single();
 
       if (profileError) throw profileError;
       
-      console.log('Profile data:', profileData); // Add this for debugging
       setProfile(profileData);
 
       // Fetch friends count
@@ -144,18 +145,8 @@ export default function ProfileScreen() {
 
       setRecentLogs(data || []);
 
-      // Calculate stats
-      if (data && data.length > 0) {
-        const totalDuration = data.reduce((sum, log) => sum + log.duration, 0);
-        const totalDistance = data.reduce((sum, log) => sum + (log.distance || 0), 0);
-
-        setStats({
-          totalActivities: data.length,
-          totalDuration,
-          totalDistance: Number(totalDistance.toFixed(2)),
-          friendsCount: stats.friendsCount,
-        });
-      }
+      const { sessions, totalDuration, totalDistance } = await getActivityStats(user.id);
+      setStats(prev => ({ ...prev, totalActivities: sessions, totalDuration, totalDistance }));
     } catch (error) {
       console.error('Error fetching activity logs:', error);
     } finally {

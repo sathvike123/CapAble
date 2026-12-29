@@ -88,6 +88,7 @@ const CommunityScreen = () => {
       const { data, error } = await supabase
         .from('community_events')
         .select('*')
+        .gte('date', new Date().toISOString())
         .order('date', { ascending: true });
 
       if (error) throw error;
