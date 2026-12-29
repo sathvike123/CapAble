@@ -15,6 +15,7 @@ import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityStats } from '@/lib/activityStats';
+import { deleteAccount } from '@/lib/account';
 import { acceptFriendRequest, declineFriendRequest } from '@/lib/friends';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -78,6 +79,7 @@ export default function ProfileScreen() {
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [loadingRequests, setLoadingRequests] = useState(false);
   const [processingRequest, setProcessingRequest] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Reload whenever the tab is shown, so new logs and friends are counted
   useFocusEffect(useCallback(() => {
@@ -244,18 +246,50 @@ export default function ProfileScreen() {
     }
   };
 
+  const returnToWelcome = async () => {
+    await AsyncStorage.removeItem(RECENT_SEARCHES_KEY)
+      .catch(error => console.error('Error clearing recent searches:', error));
+
+    // Clear the history so Back can't return to signed-in screens
+    if (router.canDismiss()) router.dismissAll();
+    router.replace('/splash');
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account',
+      "This permanently deletes your profile, posts, photos, activity logs, friends and any events you created. It can't be undone.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Account',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await deleteAccount();
+            } catch (error) {
+              console.error('Delete account error:', error);
+              Alert.alert('Error', "Your account wasn't deleted. Please try again.");
+              setDeleting(false);
+              return;
+            }
+            // The login no longer exists; this only clears it from the phone
+            await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+            await returnToWelcome();
+          },
+        },
+      ]
+    );
+  };
+
   const signOut = async () => {
     try {
       // 'local' signs out this device only
       const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) throw error;
 
-      await AsyncStorage.removeItem(RECENT_SEARCHES_KEY)
-        .catch(error => console.error('Error clearing recent searches:', error));
-
-      // Clear the history so Back can't return to signed-in screens
-      if (router.canDismiss()) router.dismissAll();
-      router.replace('/splash');
+      await returnToWelcome();
     } catch (error) {
       console.error('Sign out error:', error);
       Alert.alert('Error', 'Failed to sign out. Please try again.');
@@ -478,6 +512,18 @@ export default function ProfileScreen() {
         <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
           <Text style={styles.signOutText}>Sign Out</Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.deleteAccountButton}
+          onPress={handleDeleteAccount}
+          disabled={deleting}
+        >
+          {deleting ? (
+            <ActivityIndicator color="#666" />
+          ) : (
+            <Text style={styles.deleteAccountText}>Delete Account</Text>
+          )}
+        </TouchableOpacity>
       </ScrollView>
 
       {renderFriendRequestsModal()}
@@ -628,10 +674,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     marginHorizontal: 16,
-    marginBottom: 32,
+    marginBottom: 8,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#FF3B30',
+  },
+  deleteAccountButton: {
+    alignItems: 'center',
+    padding: 16,
+    marginBottom: 24,
+  },
+  deleteAccountText: {
+    fontSize: 14,
+    color: '#666',
   },
   signOutText: {
     fontSize: 16,
