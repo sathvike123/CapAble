@@ -1,10 +1,11 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityIcon } from '@/constants/activityIcons';
 import { format } from 'date-fns';
+import { describeCount } from '@/lib/accessibility';
 
 interface Post {
   id: string;
@@ -149,7 +150,11 @@ export default function FeedScreen() {
     return (
       <View style={styles.postCard}>
         <View style={styles.postHeader}>
-          <View style={styles.userInfo}>
+          <View
+            style={styles.userInfo}
+            accessible
+            accessibilityLabel={`Post by ${item.user.name}, ${formattedDate}`}
+          >
             {item.user.pfpUrl ? (
               <Image source={{ uri: item.user.pfpUrl }} style={styles.avatar} />
             ) : (
@@ -165,11 +170,11 @@ export default function FeedScreen() {
         </View>
 
         {item.activity && (
-          <View style={styles.activityTag}>
+          <View style={styles.activityTag} accessible accessibilityLabel={`Activity: ${item.activity.name}`}>
             <Ionicons 
               name={getActivityIcon(item.activity.category)} 
               size={16} 
-              color="#4B7BF5" 
+              color="#2E5BDB" 
             />
             <Text style={styles.activityText}>{item.activity.name}</Text>
           </View>
@@ -178,11 +183,21 @@ export default function FeedScreen() {
         <Text style={styles.postContent}>{item.content}</Text>
 
         {item.image_url && (
-          <Image source={{ uri: item.image_url }} style={styles.postImage} />
+          <Image
+            source={{ uri: item.image_url }}
+            style={styles.postImage}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={`Photo posted by ${item.user.name}`}
+          />
         )}
 
         {item.participants.length > 0 && (
-          <View style={styles.participantsContainer}>
+          <View
+            style={styles.participantsContainer}
+            accessible
+            accessibilityLabel={`With ${item.participants.map(participant => participant.name).join(', ')}`}
+          >
             <Text style={styles.participantsLabel}>With:</Text>
             <View style={styles.participantsList}>
               {item.participants.map((participant, index) => (
@@ -199,18 +214,21 @@ export default function FeedScreen() {
             style={styles.actionButton} 
             onPress={() => handleLike(item)}
             accessibilityRole="button"
-            accessibilityLabel={item.liked_by_me ? 'Unlike' : 'Like'}
+            accessibilityLabel={`Like, ${describeCount(item.likes_count, 'like')}`}
+            accessibilityState={{ selected: item.liked_by_me }}
           >
             <Ionicons
               name={item.liked_by_me ? 'heart' : 'heart-outline'}
               size={24}
-              color={item.liked_by_me ? '#FF3B30' : '#666'}
+              color={item.liked_by_me ? '#D70015' : '#666'}
             />
             <Text style={styles.actionText}>{item.likes_count}</Text>
           </TouchableOpacity>
           <TouchableOpacity 
             style={styles.actionButton}
             onPress={() => handleComment(item.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`Comments, ${describeCount(item.comments_count, 'comment')}`}
           >
             <Ionicons name="chatbubble-outline" size={22} color="#666" />
             <Text style={styles.actionText}>{item.comments_count}</Text>
@@ -231,8 +249,8 @@ export default function FeedScreen() {
 
       {loading && !refreshing ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#4B7BF5" />
-          <Text style={styles.loadingText}>Loading posts...</Text>
+          <ActivityIndicator size="large" color="#2E5BDB" />
+          <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading posts...</Text>
         </View>
       ) : (
         <FlatList
@@ -246,8 +264,8 @@ export default function FeedScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={['#4B7BF5']}
-              tintColor="#4B7BF5"
+              colors={['#2E5BDB']}
+              tintColor="#2E5BDB"
             />
           }
           ListEmptyComponent={
@@ -265,6 +283,8 @@ export default function FeedScreen() {
       <TouchableOpacity 
         style={styles.fab}
         onPress={() => router.push('/createPost')}
+        accessibilityRole="button"
+        accessibilityLabel="Create post"
       >
         <Ionicons name="add" size={24} color="#fff" />
       </TouchableOpacity>
@@ -318,7 +338,7 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   avatarPlaceholder: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -348,7 +368,7 @@ const styles = StyleSheet.create({
   },
   activityText: {
     fontSize: 14,
-    color: '#4B7BF5',
+    color: '#2E5BDB',
     marginLeft: 6,
   },
   postContent: {
@@ -378,7 +398,7 @@ const styles = StyleSheet.create({
   },
   participantName: {
     fontSize: 14,
-    color: '#4B7BF5',
+    color: '#2E5BDB',
     fontWeight: '500',
   },
   postActions: {
@@ -391,6 +411,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginRight: 24,
+    minHeight: 48,
+    minWidth: 48,
   },
   actionText: {
     marginLeft: 6,
@@ -425,7 +447,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',

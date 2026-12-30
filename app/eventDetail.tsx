@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { LinearGradient } from 'expo-linear-gradient';
+import { announce, describeCount } from '@/lib/accessibility';
 
 interface Event {
   id: string;
@@ -105,6 +106,8 @@ const EventDetailScreen = () => {
         Alert.alert('Event Full', 'There are no places left for this event.');
       } else if (error && error.code !== '23505') { // 23505: already joined
         throw error;
+      } else {
+        announce(join ? 'You joined this event' : 'You left this event');
       }
 
       await fetchParticipation();
@@ -136,8 +139,8 @@ const EventDetailScreen = () => {
       <View style={styles.loadingContainer}>
         <Stack.Screen options={{ title: 'Event' }} />
         <StatusBar barStyle="dark-content" />
-        <ActivityIndicator size="large" color="#4B7BF5" />
-        <Text style={styles.loadingText}>Loading event details...</Text>
+        <ActivityIndicator size="large" color="#2E5BDB" />
+        <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading event details...</Text>
       </View>
     );
   }
@@ -148,12 +151,13 @@ const EventDetailScreen = () => {
         <Stack.Screen options={{ title: 'Event' }} />
         <StatusBar barStyle="dark-content" />
         <Ionicons name="alert-circle-outline" size={48} color="#666" />
-        <Text style={styles.loadingText}>
+        <Text style={styles.loadingText} accessibilityLiveRegion="polite">
           {loadFailed ? "Couldn't load this event" : 'Event not found'}
         </Text>
         <TouchableOpacity
           style={[styles.joinButton, { marginTop: 20 }]}
           onPress={loadFailed ? fetchEventDetails : () => router.back()}
+          accessibilityRole="button"
         >
           <Text style={styles.joinButtonText}>{loadFailed ? 'Try Again' : 'Go Back'}</Text>
         </TouchableOpacity>
@@ -195,7 +199,7 @@ const EventDetailScreen = () => {
         {/* Header Section */}
         <View style={styles.headerContainer}>
           <LinearGradient
-            colors={['#4B7BF5', '#2E5BDB']}
+            colors={['#2E5BDB', '#2347B0']}
             style={styles.headerGradient}
           >
             <View style={styles.headerContent}>
@@ -209,7 +213,12 @@ const EventDetailScreen = () => {
               </View>
               <View style={styles.participantsContainer}>
                 <Ionicons name="people" size={24} color="white" />
-                <Text style={styles.participantsText}>
+                <Text
+                  style={styles.participantsText}
+                  accessibilityLabel={event.max_participants === null
+                    ? `${describeCount(participantCount, 'participant')}, no limit`
+                    : `${participantCount} of ${describeCount(event.max_participants, 'participant')}`}
+                >
                   {participantCount} / {event.max_participants ?? 'Unlimited'} participants
                 </Text>
               </View>
@@ -221,14 +230,14 @@ const EventDetailScreen = () => {
         <View style={styles.mainContent}>
           {/* Accessibility Features */}
           <View style={styles.sectionContainer}>
-            <Text style={styles.sectionTitle}>Accessibility Features</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">Accessibility Features</Text>
             <View style={styles.featuresContainer}>
               {event.accessibility_features.length === 0 && (
                 <Text style={styles.descriptionText}>None listed</Text>
               )}
               {event.accessibility_features.map((feature, index) => (
                 <View key={index} style={styles.featureTag}>
-                  <Ionicons name="checkmark-circle" size={20} color="#4CAF50" style={styles.featureIcon} />
+                  <Ionicons name="checkmark-circle" size={20} color="#2E7D32" style={styles.featureIcon} />
                   <Text style={styles.featureTagText}>{feature}</Text>
                 </View>
               ))}
@@ -238,24 +247,24 @@ const EventDetailScreen = () => {
           {/* Description */}
           {event.description && (
             <View style={styles.sectionContainer}>
-              <Text style={styles.sectionTitle}>About this Event</Text>
+              <Text style={styles.sectionTitle} accessibilityRole="header">About this Event</Text>
               <Text style={styles.descriptionText}>{event.description}</Text>
             </View>
           )}
 
           {/* Map Section */}
           <View style={styles.sectionContainer}>
-            <Text style={styles.sectionTitle}>Location</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">Location</Text>
             <View style={styles.mapContainer}>
-              <Ionicons name="map" size={48} color="#4B7BF5" />
+              <Ionicons name="map" size={48} color="#2E5BDB" />
               <Text style={styles.mapPlaceholderText}>Map view coming soon</Text>
             </View>
           </View>
 
           {/* Organizer */}
           <View style={styles.sectionContainer}>
-            <Text style={styles.sectionTitle}>Organizer</Text>
-            <View style={styles.organizerContainer}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">Organizer</Text>
+            <View style={styles.organizerContainer} accessible accessibilityLabel={`${creatorName}, event host`}>
               <View style={styles.organizerAvatar}>
                 <Text style={styles.organizerInitials}>{creatorName.charAt(0)}</Text>
               </View>
@@ -277,6 +286,9 @@ const EventDetailScreen = () => {
           ]}
           onPress={handleJoinEvent}
           disabled={updating || (isFull && !isParticipating)}
+          accessibilityRole="button"
+          accessibilityLabel={isParticipating ? 'Leave event' : isFull ? 'Event full' : 'Join event'}
+          accessibilityState={{ busy: updating }}
         >
           {updating ? (
             <ActivityIndicator color="#fff" />
@@ -300,12 +312,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerContainer: {
-    height: 280,
+    minHeight: 280,
   },
   headerGradient: {
-    flex: 1,
     justifyContent: 'center',
     padding: 20,
+    flexGrow: 1,
   },
   headerContent: {
     marginTop: 60,
@@ -390,11 +402,11 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   mapContainer: {
-    height: 200,
     backgroundColor: '#F8F9FA',
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+    minHeight: 200,
   },
   mapPlaceholderText: {
     marginTop: 12,
@@ -409,7 +421,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
@@ -443,13 +455,13 @@ const styles = StyleSheet.create({
     borderTopColor: '#F0F0F0',
   },
   joinButton: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
   },
   leaveButton: {
-    backgroundColor: '#FF3B30',
+    backgroundColor: '#D70015',
   },
   joinButtonText: {
     color: 'white',

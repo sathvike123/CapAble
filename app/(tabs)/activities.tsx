@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Pressable, ActivityIndicator, RefreshControl, StatusBar } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { describe, describeCount } from '@/lib/accessibility';
 
 interface Activity {
   id: string;
@@ -51,12 +52,18 @@ const ActivityCard = ({ activity }: { activity: Activity }) => {
       onPress={() => router.push(`/activityView?id=${activity.id}`)}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
+      accessibilityRole="button"
+      accessibilityLabel={describe(
+        activity.name,
+        activity.duration && describeCount(activity.duration, 'minute'),
+        activity.participants && describeCount(activity.participants, 'participant')
+      )}
     >
       <View style={[styles.iconContainer, { backgroundColor: '#E8F1FF' }]}>
         <Ionicons 
           name={getActivityIcon(activity.category)} 
           size={24} 
-          color="#4B7BF5" 
+          color="#2E5BDB" 
         />
       </View>
       <View style={styles.activityInfo}>
@@ -128,7 +135,7 @@ const ActivitiesScreen = () => {
           headerShown: false,
         }}
       />
-      <Text style={styles.title}>Activities</Text>
+      <Text style={styles.title} accessibilityRole="header">Activities</Text>
       
       {/* Category Pills */}
       <View style={styles.pillWrapper}>
@@ -146,6 +153,8 @@ const ActivitiesScreen = () => {
                 selectedCategory === category && styles.pillSelected
               ]}
               onPress={() => setSelectedCategory(category)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedCategory === category }}
             >
               <Text 
                 style={[
@@ -164,8 +173,8 @@ const ActivitiesScreen = () => {
       <View style={styles.mainContent}>
         {loading && !refreshing ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#4B7BF5" />
-            <Text style={styles.loadingText}>Loading activities...</Text>
+            <ActivityIndicator size="large" color="#2E5BDB" />
+            <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading activities...</Text>
           </View>
         ) : (
           <ScrollView 
@@ -179,8 +188,8 @@ const ActivitiesScreen = () => {
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={onRefresh}
-                colors={['#4B7BF5']}
-                tintColor="#4B7BF5"
+                colors={['#2E5BDB']}
+                tintColor="#2E5BDB"
               />
             }
           >
@@ -210,6 +219,7 @@ const ActivitiesScreen = () => {
       <TouchableOpacity 
         style={styles.createButton}
         onPress={handleCreateActivity}
+        accessibilityRole="button"
       >
         <Text style={styles.createButtonText}>Create Group Activity</Text>
       </TouchableOpacity>
@@ -229,8 +239,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   pillWrapper: {
-    height: 44,
     marginBottom: 8,
+    minHeight: 56,
   },
   pillContainer: {
     maxHeight: 44,
@@ -246,11 +256,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#F5F5F5',
     marginRight: 8,
-    height: 32,
     justifyContent: 'center',
+    minHeight: 48,
   },
   pillSelected: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
   },
   pillText: {
     fontSize: 16,
@@ -324,7 +334,7 @@ const styles = StyleSheet.create({
     color: '#666',
   },
   createButton: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#2E7D32',
     margin: 16,
     padding: 16,
     borderRadius: 16,

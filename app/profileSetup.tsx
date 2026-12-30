@@ -6,7 +6,7 @@ import { saveAvatar } from '@/lib/avatar';
 import { pickImage } from '@/lib/images';
 import { Button } from '@rneui/themed';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 
 const GENDER_OPTIONS = [
   { id: 'male', label: 'Male' },
@@ -81,6 +81,8 @@ const ProfileSetup = () => {
     <Pressable 
       style={[styles.genderOption, selected && styles.selectedGenderOption]}
       onPress={onSelect}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
     >
       <Text style={[styles.genderOptionText, selected && styles.selectedGenderOptionText]}>
         {option.label}
@@ -89,7 +91,7 @@ const ProfileSetup = () => {
   );
 
   return (
-    <LinearGradient colors={['#2E3192', '#1BFFFF']} style={styles.container}>
+    <LinearGradient colors={['#2E3192', '#1A5793']} style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.profileImageContainer}>
           <Pressable
@@ -115,10 +117,11 @@ const ProfileSetup = () => {
             <TextInput
               style={styles.input}
               placeholder="Enter name here"
-              placeholderTextColor="rgba(255,255,255,0.7)"
+              placeholderTextColor="#4A4D7A"
               value={name}
               onChangeText={setName}
               autoCapitalize="words"
+              accessibilityLabel="Name, required"
             />
           </View>
 
@@ -131,14 +134,15 @@ const ProfileSetup = () => {
                 onChangeText={setAge}
                 keyboardType="numeric"
                 placeholder="Age"
-                placeholderTextColor="rgba(255,255,255,0.7)"
+                placeholderTextColor="#4A4D7A"
+                accessibilityLabel="Age"
               />
             </View>
           </View>
 
           <View style={styles.genderContainer}>
             <Text style={styles.label}>Gender</Text>
-            <View style={styles.genderOptionsContainer}>
+            <View style={styles.genderOptionsContainer} accessibilityRole="radiogroup" accessibilityLabel="Gender">
               {GENDER_OPTIONS.map((option) => (
                 <GenderOption
                   key={option.id}
@@ -152,7 +156,7 @@ const ProfileSetup = () => {
         </View>
 
         {error && (
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text>
         )}
 
         <View style={styles.buttonContainer}>
@@ -166,6 +170,7 @@ const ProfileSetup = () => {
             ]}
             titleStyle={styles.buttonText}
             disabled={loading || !isFormValid}
+            accessibilityLabel="Create profile"
           />
         </View>
       </ScrollView>
@@ -210,12 +215,12 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   input: {
-    height: 56,
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    backgroundColor: 'rgba(255,255,255,0.9)',
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
     color: '#2E3192',
+    minHeight: 56,
   },
   label: {
     color: 'white',
@@ -242,10 +247,12 @@ const styles = StyleSheet.create({
   genderOption: {
     flex: 1,
     minWidth: '48%',
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: 'rgba(255,255,255,0.15)',
     padding: 12,
     borderRadius: 12,
     alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
   },
   selectedGenderOption: {
     backgroundColor: 'white',
@@ -262,9 +269,9 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   button: {
-    height: 56,
     backgroundColor: 'white',
     borderRadius: 16,
+    minHeight: 56,
   },
   buttonDisabled: {
     backgroundColor: 'rgba(255,255,255,0.3)',
@@ -275,9 +282,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   errorText: {
-    color: '#FF3B30',
+    color: '#B00020',
     textAlign: 'center',
     marginTop: 8,
+    backgroundColor: 'white',
+    padding: 12,
+    borderRadius: 8,
   }
 });
 

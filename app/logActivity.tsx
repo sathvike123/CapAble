@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Keyboard, TouchableWithoutFeedback, Image } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -207,8 +207,8 @@ const LogActivityScreen = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.activityNameContainer}>
-            <Ionicons name="fitness-outline" size={24} color="#4B7BF5" />
-            <Text style={styles.activityName}>{activityName}</Text>
+            <Ionicons name="fitness-outline" size={24} color="#2E5BDB" />
+            <Text style={styles.activityName} accessibilityRole="header">{activityName}</Text>
           </View>
 
           <View style={styles.formContainer}>
@@ -218,6 +218,9 @@ const LogActivityScreen = () => {
               <TouchableOpacity
                 style={styles.datePickerButton}
                 onPress={() => setShowDatePicker(true)}
+                accessibilityRole="button"
+                accessibilityLabel={`Date, ${formData.date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`}
+                accessibilityHint="Opens the date picker"
               >
                 <Text style={styles.dateText}>
                   {formData.date.toLocaleDateString('en-US', {
@@ -250,6 +253,8 @@ const LogActivityScreen = () => {
                 placeholder="Enter duration in minutes"
                 keyboardType="number-pad"
                 returnKeyType="done"
+                accessibilityLabel="Duration in minutes, required"
+                placeholderTextColor="#6B6B6B"
               />
             </View>
 
@@ -263,6 +268,8 @@ const LogActivityScreen = () => {
                 placeholder="Enter distance"
                 keyboardType="decimal-pad"
                 returnKeyType="done"
+                accessibilityLabel="Distance in miles"
+                placeholderTextColor="#6B6B6B"
               />
             </View>
 
@@ -277,6 +284,8 @@ const LogActivityScreen = () => {
                 multiline
                 numberOfLines={4}
                 textAlignVertical="top"
+                accessibilityLabel="Notes"
+                placeholderTextColor="#6B6B6B"
               />
             </View>
 
@@ -284,7 +293,7 @@ const LogActivityScreen = () => {
             <View style={styles.formGroup}>
               <Text style={styles.label}>Invite Friends</Text>
               {loadingFriends ? (
-                <ActivityIndicator size="small" color="#4B7BF5" />
+                <ActivityIndicator size="small" color="#2E5BDB" accessibilityLabel="Loading friends" />
               ) : friends.length > 0 ? (
                 <View style={styles.friendsContainer}>
                   {friends.map(friend => (
@@ -295,6 +304,9 @@ const LogActivityScreen = () => {
                         formData.selectedFriends.includes(friend.id) && styles.friendItemSelected
                       ]}
                       onPress={() => toggleFriendSelection(friend.id)}
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={friend.name}
+                      accessibilityState={{ checked: formData.selectedFriends.includes(friend.id) }}
                     >
                       <View style={styles.friendAvatar}>
                         {friend.avatar_url ? (
@@ -310,7 +322,7 @@ const LogActivityScreen = () => {
                       </View>
                       <Text style={styles.friendName}>{friend.name}</Text>
                       {formData.selectedFriends.includes(friend.id) && (
-                        <Ionicons name="checkmark-circle" size={20} color="#4B7BF5" />
+                        <Ionicons name="checkmark-circle" size={20} color="#2E5BDB" />
                       )}
                     </TouchableOpacity>
                   ))}
@@ -327,6 +339,9 @@ const LogActivityScreen = () => {
             style={styles.submitButton}
             onPress={handleSubmit}
             disabled={loading}
+            accessibilityRole="button"
+            accessibilityLabel="Save activity log"
+            accessibilityState={{ busy: loading }}
           >
             {loading ? (
               <ActivityIndicator color="#fff" size="small" />
@@ -400,8 +415,8 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   textArea: {
-    height: 120,
     textAlignVertical: 'top',
+    minHeight: 120,
   },
   datePickerButton: {
     flexDirection: 'row',
@@ -424,7 +439,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   submitButton: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     borderRadius: 12,
     padding: 16,
     flexDirection: 'row',
@@ -457,13 +472,13 @@ const styles = StyleSheet.create({
   },
   friendItemSelected: {
     backgroundColor: '#E8F1FF',
-    borderColor: '#4B7BF5',
+    borderColor: '#2E5BDB',
   },
   friendAvatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,

@@ -51,7 +51,7 @@ const CreateActivityScreen = () => {
 
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>Create Activity</Text>
+      <Text style={styles.title} accessibilityRole="header">Create Activity</Text>
 
       <View style={styles.form}>
         <View style={styles.inputGroup}>
@@ -61,7 +61,8 @@ const CreateActivityScreen = () => {
             value={name}
             onChangeText={setName}
             placeholder="Enter activity name"
-            placeholderTextColor="#999"
+            placeholderTextColor="#6B6B6B"
+            accessibilityLabel="Activity name"
           />
         </View>
 
@@ -72,9 +73,10 @@ const CreateActivityScreen = () => {
             value={description}
             onChangeText={setDescription}
             placeholder="Enter activity description"
-            placeholderTextColor="#999"
+            placeholderTextColor="#6B6B6B"
             multiline
             numberOfLines={4}
+            accessibilityLabel="Description"
           />
         </View>
 
@@ -85,6 +87,7 @@ const CreateActivityScreen = () => {
               selectedValue={category}
               onValueChange={(value: string) => setCategory(value)}
               style={styles.picker}
+              accessibilityLabel="Category"
             >
               {ACTIVITY_CATEGORIES.map((cat) => (
                 <Picker.Item 
@@ -104,8 +107,9 @@ const CreateActivityScreen = () => {
             value={duration}
             onChangeText={setDuration}
             placeholder="Enter duration in minutes"
-            placeholderTextColor="#999"
+            placeholderTextColor="#6B6B6B"
             keyboardType="numeric"
+            accessibilityLabel="Duration in minutes"
           />
         </View>
 
@@ -116,14 +120,16 @@ const CreateActivityScreen = () => {
             value={maxParticipants}
             onChangeText={setMaxParticipants}
             placeholder="Enter maximum participants"
-            placeholderTextColor="#999"
+            placeholderTextColor="#6B6B6B"
             keyboardType="numeric"
+            accessibilityLabel="Maximum participants"
           />
         </View>
 
         <TouchableOpacity 
           style={styles.createButton}
           onPress={handleCreate}
+          accessibilityRole="button"
         >
           <Text style={styles.createButtonText}>Create Activity</Text>
         </TouchableOpacity>
@@ -164,8 +170,8 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   textArea: {
-    height: 100,
     textAlignVertical: 'top',
+    minHeight: 100,
   },
   pickerContainer: {
     backgroundColor: '#F5F5F5',
@@ -176,7 +182,7 @@ const styles = StyleSheet.create({
     height: 50,
   },
   createButton: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#2E7D32',
     padding: 16,
     borderRadius: 8,
     alignItems: 'center',

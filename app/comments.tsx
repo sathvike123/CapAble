@@ -12,9 +12,10 @@ import {
   Image
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { format } from 'date-fns';
+import { announce } from '@/lib/accessibility';
 
 interface Comment {
   id: string;
@@ -97,6 +98,7 @@ export default function CommentsScreen() {
 
       setComments(prev => [...prev, data]);
       setNewComment('');
+      announce('Comment posted');
     } catch (error) {
       console.error('Error adding comment:', error);
     } finally {
@@ -108,7 +110,11 @@ export default function CommentsScreen() {
     const formattedDate = format(new Date(item.created_at), 'MMM d, yyyy h:mm a');
     
     return (
-      <View style={styles.commentContainer}>
+      <View
+        style={styles.commentContainer}
+        accessible
+        accessibilityLabel={`${item.user.name}, ${formattedDate}. ${item.content}`}
+      >
         <View style={styles.commentHeader}>
           {item.user.pfpUrl ? (
             <Image source={{ uri: item.user.pfpUrl }} style={styles.avatar} />
@@ -142,8 +148,8 @@ export default function CommentsScreen() {
 
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#4B7BF5" />
-          <Text style={styles.loadingText}>Loading comments...</Text>
+          <ActivityIndicator size="large" color="#2E5BDB" />
+          <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading comments...</Text>
         </View>
       ) : (
         <FlatList
@@ -166,10 +172,11 @@ export default function CommentsScreen() {
           ref={inputRef}
           style={styles.input}
           placeholder="Add a comment..."
-          placeholderTextColor="#999"
+          placeholderTextColor="#6B6B6B"
           value={newComment}
           onChangeText={setNewComment}
           multiline
+          accessibilityLabel="Add a comment"
         />
         <TouchableOpacity 
           style={[
@@ -178,6 +185,9 @@ export default function CommentsScreen() {
           ]}
           onPress={handleSubmitComment}
           disabled={!newComment.trim() || submitting}
+          accessibilityRole="button"
+          accessibilityLabel="Send comment"
+          accessibilityState={{ busy: submitting }}
         >
           {submitting ? (
             <ActivityIndicator size="small" color="#fff" />
@@ -226,7 +236,7 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   avatarPlaceholder: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -267,13 +277,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     fontSize: 16,
-    maxHeight: 100,
+    maxHeight: 160,
   },
   sendButton: {
-    backgroundColor: '#4B7BF5',
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    backgroundColor: '#2E5BDB',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 8,
@@ -294,7 +304,7 @@ const styles = StyleSheet.create({
   },
   emptyStateSubtext: {
     fontSize: 14,
-    color: '#999',
+    color: '#6B6B6B',
     marginTop: 8,
   },
 }); 

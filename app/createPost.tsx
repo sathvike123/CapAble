@@ -13,7 +13,7 @@ import {
   Platform
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityIcon } from '@/constants/activityIcons';
 import { pickImage, uploadImage } from '@/lib/images';
@@ -215,19 +215,28 @@ export default function CreatePostScreen() {
         <TextInput
           style={styles.contentInput}
           placeholder="What's on your mind?"
-          placeholderTextColor="#999"
+          placeholderTextColor="#6B6B6B"
           multiline
           value={content}
           onChangeText={setContent}
           autoFocus
+          accessibilityLabel="Post text"
         />
 
         {image && (
           <View style={styles.imagePreviewContainer}>
-            <Image source={{ uri: image }} style={styles.imagePreview} />
+            <Image
+              source={{ uri: image }}
+              style={styles.imagePreview}
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel="Photo attached to your post"
+            />
             <TouchableOpacity 
               style={styles.removeImageButton}
               onPress={() => setImage(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Remove photo"
             >
               <Ionicons name="close-circle" size={24} color="#fff" />
             </TouchableOpacity>
@@ -238,16 +247,20 @@ export default function CreatePostScreen() {
           <TouchableOpacity 
             style={styles.optionButton}
             onPress={choosePhoto}
+            accessibilityRole="button"
           >
-            <Ionicons name="image" size={24} color="#4B7BF5" />
+            <Ionicons name="image" size={24} color="#2E5BDB" />
             <Text style={styles.optionText}>Add Photo</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
             style={styles.optionButton}
             onPress={() => setShowActivities(!showActivities)}
+            accessibilityRole="button"
+            accessibilityLabel={selectedActivity ? `Activity, ${selectedActivity.name}` : 'Add activity'}
+            accessibilityState={{ expanded: showActivities }}
           >
-            <Ionicons name="fitness" size={24} color="#4CAF50" />
+            <Ionicons name="fitness" size={24} color="#2E7D32" />
             <Text style={styles.optionText}>
               {selectedActivity ? selectedActivity.name : 'Add Activity'}
             </Text>
@@ -256,6 +269,11 @@ export default function CreatePostScreen() {
           <TouchableOpacity 
             style={styles.optionButton}
             onPress={() => setShowFriends(!showFriends)}
+            accessibilityRole="button"
+            accessibilityLabel={selectedFriends.length > 0
+              ? `Tagged friends: ${selectedFriends.map(friend => friend.name).join(', ')}`
+              : 'Tag friends'}
+            accessibilityState={{ expanded: showFriends }}
           >
             <Ionicons name="people" size={24} color="#FF9800" />
             <Text style={styles.optionText}>
@@ -268,9 +286,9 @@ export default function CreatePostScreen() {
 
         {showActivities && (
           <View style={styles.selectionContainer}>
-            <Text style={styles.selectionTitle}>Select Activity</Text>
+            <Text style={styles.selectionTitle} accessibilityRole="header">Select Activity</Text>
             {loadingActivities ? (
-              <ActivityIndicator size="small" color="#4B7BF5" />
+              <ActivityIndicator size="small" color="#2E5BDB" accessibilityLabel="Loading" />
             ) : (
               <ScrollView style={styles.selectionList}>
                 {activities.map(activity => (
@@ -284,11 +302,14 @@ export default function CreatePostScreen() {
                       setSelectedActivity(activity);
                       setShowActivities(false);
                     }}
+                    accessibilityRole="button"
+                    accessibilityLabel={activity.name}
+                    accessibilityState={{ selected: selectedActivity?.id === activity.id }}
                   >
                     <Ionicons 
                       name={getActivityIcon(activity.category)} 
                       size={20} 
-                      color={selectedActivity?.id === activity.id ? '#fff' : '#4B7BF5'} 
+                      color={selectedActivity?.id === activity.id ? '#fff' : '#2E5BDB'} 
                     />
                     <Text 
                       style={[
@@ -307,9 +328,9 @@ export default function CreatePostScreen() {
 
         {showFriends && (
           <View style={styles.selectionContainer}>
-            <Text style={styles.selectionTitle}>Tag Friends</Text>
+            <Text style={styles.selectionTitle} accessibilityRole="header">Tag Friends</Text>
             {loadingFriends ? (
-              <ActivityIndicator size="small" color="#4B7BF5" />
+              <ActivityIndicator size="small" color="#2E5BDB" accessibilityLabel="Loading" />
             ) : (
               <ScrollView style={styles.selectionList}>
                 {friends.length > 0 ? (
@@ -321,6 +342,9 @@ export default function CreatePostScreen() {
                         selectedFriends.some(f => f.id === friend.id) && styles.selectedItem
                       ]}
                       onPress={() => toggleFriendSelection(friend)}
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={friend.name}
+                      accessibilityState={{ checked: selectedFriends.some(f => f.id === friend.id) }}
                     >
                       <View style={styles.friendAvatar}>
                         <Text style={styles.friendInitial}>{friend.name[0]}</Text>
@@ -352,6 +376,9 @@ export default function CreatePostScreen() {
           style={[styles.postButton, !content.trim() && styles.postButtonDisabled]}
           onPress={handleSubmit}
           disabled={!content.trim() || loading}
+          accessibilityRole="button"
+          accessibilityLabel="Post"
+          accessibilityState={{ busy: loading }}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
@@ -396,7 +423,8 @@ const styles = StyleSheet.create({
     top: 8,
     right: 8,
     backgroundColor: 'rgba(0,0,0,0.5)',
-    borderRadius: 12,
+    borderRadius: 24,
+    padding: 12,
   },
   optionsContainer: {
     flexDirection: 'row',
@@ -410,6 +438,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 8,
+    minHeight: 48,
   },
   optionText: {
     marginLeft: 8,
@@ -440,7 +469,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   selectedItem: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
   },
   selectionItemText: {
     flex: 1,
@@ -462,7 +491,7 @@ const styles = StyleSheet.create({
   friendInitial: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#4B7BF5',
+    color: '#2E5BDB',
   },
   noItemsText: {
     fontSize: 16,
@@ -476,10 +505,12 @@ const styles = StyleSheet.create({
     borderTopColor: '#f0f0f0',
   },
   postButton: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     borderRadius: 24,
     padding: 12,
     alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
   },
   postButtonDisabled: {
     backgroundColor: '#B0B0B0',

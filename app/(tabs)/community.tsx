@@ -1,9 +1,10 @@
 import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { useRouter, useFocusEffect, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { describeEvent } from '@/lib/accessibility';
 
 interface Event {
   id: string;
@@ -18,7 +19,12 @@ interface Event {
 
 const FeaturedEventCard = ({ event, onPress }: { event: Event, onPress: () => void }) => {
   return (
-    <TouchableOpacity style={styles.featuredEventCard} onPress={onPress}>
+    <TouchableOpacity
+      style={styles.featuredEventCard}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Featured event, ${describeEvent(event)}`}
+    >
       <Text style={styles.featuredEventLabel}>Featured Event</Text>
       <Text style={styles.eventTitle}>{event.title}</Text>
       <View style={styles.eventDetails}>
@@ -48,7 +54,12 @@ const EventCard = ({ event, onPress }: { event: Event, onPress: () => void }) =>
   const day = eventDate.getDate();
 
   return (
-    <TouchableOpacity style={styles.eventCard} onPress={onPress}>
+    <TouchableOpacity
+      style={styles.eventCard}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={describeEvent(event)}
+    >
       <View style={styles.dateContainer}>
         <Text style={styles.monthText}>{month}</Text>
         <Text style={styles.dayText}>{day}</Text>
@@ -118,13 +129,13 @@ const CommunityScreen = () => {
           headerShown: false,
         }}
       />
-      <Text style={styles.title}>Community</Text>
+      <Text style={styles.title} accessibilityRole="header">Community</Text>
       
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {loading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#4B7BF5" />
-            <Text style={styles.loadingText}>Loading events...</Text>
+            <ActivityIndicator size="large" color="#2E5BDB" />
+            <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading events...</Text>
           </View>
         ) : (
           <>
@@ -137,7 +148,7 @@ const CommunityScreen = () => {
             )}
 
             {/* Upcoming Events */}
-            <Text style={styles.sectionTitle}>Upcoming Events</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">Upcoming Events</Text>
             {events.length > 0 ? (
               events.map(event => (
                 <EventCard 
@@ -162,6 +173,8 @@ const CommunityScreen = () => {
       <TouchableOpacity 
         style={styles.createButton}
         onPress={() => router.push('/createCommunityEvent')}
+        accessibilityRole="button"
+        accessibilityLabel="Create event"
       >
         <Ionicons name="add" size={24} color="#fff" />
         <Text style={styles.createButtonText}>Create Event</Text>
@@ -199,7 +212,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   featuredEventLabel: {
-    color: '#4B7BF5',
+    color: '#2E5BDB',
     fontWeight: '600',
     fontSize: 14,
     marginBottom: 8,
@@ -257,13 +270,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dateContainer: {
-    width: 50,
-    height: 60,
     backgroundColor: '#F5F5F5',
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
+    minWidth: 50,
+    minHeight: 60,
+    padding: 4,
   },
   monthText: {
     fontSize: 14,
@@ -332,7 +346,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 16,
     bottom: 16,
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,

@@ -8,9 +8,10 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { LinearGradient } from 'expo-linear-gradient';
+import { describeCount } from '@/lib/accessibility';
 
 interface ActivityLog {
   id: string;
@@ -74,8 +75,8 @@ export default function ActivityLogDetailScreen() {
             headerShadowVisible: false,
           }}
         />
-        <ActivityIndicator size="large" color="#4B7BF5" />
-        <Text style={styles.loadingText}>Loading activity details...</Text>
+        <ActivityIndicator size="large" color="#2E5BDB" />
+        <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading activity details...</Text>
       </View>
     );
   }
@@ -94,6 +95,7 @@ export default function ActivityLogDetailScreen() {
         <TouchableOpacity
           style={styles.button}
           onPress={() => router.back()}
+          accessibilityRole="button"
         >
           <Text style={styles.buttonText}>Go Back</Text>
         </TouchableOpacity>
@@ -123,19 +125,19 @@ export default function ActivityLogDetailScreen() {
   const getGradientColors = (category: string): [string, string] => {
     switch (category.toLowerCase()) {
       case 'running':
-        return ['#4B7BF5', '#2E5BDB'];
+        return ['#2E5BDB', '#2347B0'];
       case 'hiking':
-        return ['#4CAF50', '#388E3C'];
+        return ['#2E7D32', '#1B5E20'];
       case 'biking':
-        return ['#FF5722', '#E64A19'];
+        return ['#C63F12', '#A5330B'];
       case 'swimming':
-        return ['#03A9F4', '#0288D1'];
+        return ['#0277BD', '#01579B'];
       case 'weightlifting':
         return ['#9C27B0', '#7B1FA2'];
       case 'walking':
-        return ['#FF9800', '#F57C00'];
+        return ['#B45309', '#92400E'];
       default:
-        return ['#607D8B', '#455A64'];
+        return ['#546E7A', '#455A64'];
     }
   };
 
@@ -173,14 +175,14 @@ export default function ActivityLogDetailScreen() {
 
         {/* Stats Section */}
         <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
-            <Ionicons name="time-outline" size={24} color="#4B7BF5" />
+          <View style={styles.statItem} accessible accessibilityLabel={describeCount(activityLog.duration, 'minute')}>
+            <Ionicons name="time-outline" size={24} color="#2E5BDB" />
             <Text style={styles.statValue}>{activityLog.duration}</Text>
             <Text style={styles.statLabel}>Minutes</Text>
           </View>
           {activityLog.distance && (
-            <View style={styles.statItem}>
-              <Ionicons name="map-outline" size={24} color="#4B7BF5" />
+            <View style={styles.statItem} accessible accessibilityLabel={describeCount(activityLog.distance, 'mile')}>
+              <Ionicons name="map-outline" size={24} color="#2E5BDB" />
               <Text style={styles.statValue}>{activityLog.distance}</Text>
               <Text style={styles.statLabel}>Miles</Text>
             </View>
@@ -190,14 +192,14 @@ export default function ActivityLogDetailScreen() {
         {/* Notes Section */}
         {activityLog.notes && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Notes</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">Notes</Text>
             <Text style={styles.notes}>{activityLog.notes}</Text>
           </View>
         )}
 
         {/* Activity Description */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About this Activity</Text>
+          <Text style={styles.sectionTitle} accessibilityRole="header">About this Activity</Text>
           <Text style={styles.description}>
             {activityLog.activity.description}
           </Text>
@@ -239,8 +241,10 @@ const styles = StyleSheet.create({
   button: {
     paddingHorizontal: 24,
     paddingVertical: 12,
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     borderRadius: 8,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   buttonText: {
     color: 'white',
@@ -251,11 +255,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerContainer: {
-    height: 140,
+    minHeight: 140,
   },
   headerGradient: {
-    flex: 1,
     padding: 20,
+    flexGrow: 1,
   },
   headerContent: {
     flex: 1,
@@ -279,7 +283,7 @@ const styles = StyleSheet.create({
   },
   headerDate: {
     fontSize: 16,
-    color: 'rgba(255,255,255,0.8)',
+    color: '#fff',
     marginTop: 8,
   },
   statsContainer: {

@@ -66,7 +66,7 @@ const App = () => {
     if (loading) {
         return (
             <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#fff" />
+                <ActivityIndicator size="large" color="#fff" accessibilityLabel="Loading" />
             </View>
         );
     }

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityIcon } from '@/constants/activityIcons';
+import { describe, describeCount } from '@/lib/accessibility';
 
 interface Activity {
   id: string;
@@ -19,12 +20,21 @@ interface Activity {
 
 const ActivityCard = ({ activity, onPress }: { activity: Activity; onPress: () => void }) => {
   return (
-    <TouchableOpacity style={styles.activityCard} onPress={onPress}>
+    <TouchableOpacity
+      style={styles.activityCard}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={describe(
+        activity.name,
+        activity.duration && describeCount(activity.duration, 'minute'),
+        activity.participants && describeCount(activity.participants, 'participant')
+      )}
+    >
       <View style={styles.iconContainer}>
         <Ionicons 
           name={getActivityIcon(activity.category)} 
           size={24} 
-          color="#4B7BF5" 
+          color="#2E5BDB" 
         />
       </View>
       <View style={styles.activityInfo}>
@@ -86,8 +96,8 @@ const ActivitiesByTypeScreen = () => {
 
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#4B7BF5" />
-          <Text style={styles.loadingText}>Loading activities...</Text>
+          <ActivityIndicator size="large" color="#2E5BDB" />
+          <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading activities...</Text>
         </View>
       ) : (
         <ScrollView 

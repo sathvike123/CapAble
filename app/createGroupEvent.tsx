@@ -14,7 +14,7 @@ import {
   Image
 } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import DateTimeField from '@/components/DateTimeField';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -270,13 +270,16 @@ const CreateGroupEventScreen = () => {
         selectedFriends.includes(item.id) && styles.friendItemSelected
       ]}
       onPress={() => toggleFriendSelection(item.id)}
+      accessibilityRole="checkbox"
+      accessibilityLabel={item.name}
+      accessibilityState={{ checked: selectedFriends.includes(item.id) }}
     >
       <View style={styles.avatarPlaceholder}>
         <Text style={styles.avatarText}>{item.name[0]}</Text>
       </View>
       <Text style={styles.friendName}>{item.name}</Text>
       {selectedFriends.includes(item.id) && (
-        <Ionicons name="checkmark-circle" size={20} color="#4B7BF5" />
+        <Ionicons name="checkmark-circle" size={20} color="#2E5BDB" />
       )}
     </TouchableOpacity>
   );
@@ -284,8 +287,8 @@ const CreateGroupEventScreen = () => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4B7BF5" />
-        <Text style={styles.loadingText}>Loading activity details...</Text>
+        <ActivityIndicator size="large" color="#2E5BDB" />
+        <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading activity details...</Text>
       </View>
     );
   }
@@ -307,7 +310,7 @@ const CreateGroupEventScreen = () => {
         <View style={styles.content}>
           {/* Activity Info */}
           <View style={styles.activityInfoContainer}>
-            <Text style={styles.sectionLabel}>Based on Activity</Text>
+            <Text style={styles.sectionLabel} accessibilityRole="header">Based on Activity</Text>
             <View style={styles.activityInfo}>
               <Text style={styles.activityName}>{activityName}</Text>
               <View style={styles.categoryBadge}>
@@ -318,7 +321,7 @@ const CreateGroupEventScreen = () => {
 
           {/* Form Fields */}
           <View style={styles.formSection}>
-            <Text style={styles.sectionLabel}>Event Details</Text>
+            <Text style={styles.sectionLabel} accessibilityRole="header">Event Details</Text>
             
             <View style={styles.inputContainer}>
               <Text style={styles.inputLabel}>Title</Text>
@@ -327,7 +330,8 @@ const CreateGroupEventScreen = () => {
                 value={title}
                 onChangeText={setTitle}
                 placeholder="Enter event title"
-                placeholderTextColor="#999"
+                placeholderTextColor="#6B6B6B"
+                accessibilityLabel="Title"
               />
             </View>
 
@@ -338,7 +342,8 @@ const CreateGroupEventScreen = () => {
                 value={location}
                 onChangeText={setLocation}
                 placeholder="Enter event location"
-                placeholderTextColor="#999"
+                placeholderTextColor="#6B6B6B"
+                accessibilityLabel="Location"
               />
             </View>
 
@@ -355,7 +360,8 @@ const CreateGroupEventScreen = () => {
                 onChangeText={setMaxParticipants}
                 keyboardType="number-pad"
                 placeholder="10"
-                placeholderTextColor="#999"
+                placeholderTextColor="#6B6B6B"
+                accessibilityLabel="Maximum participants"
               />
             </View>
 
@@ -366,17 +372,18 @@ const CreateGroupEventScreen = () => {
                 value={description}
                 onChangeText={setDescription}
                 placeholder="Describe your event, including any special instructions for participants"
-                placeholderTextColor="#999"
+                placeholderTextColor="#6B6B6B"
                 multiline
                 numberOfLines={4}
                 textAlignVertical="top"
+                accessibilityLabel="Description"
               />
             </View>
           </View>
 
           {/* Accessibility Features */}
           <View style={styles.formSection}>
-            <Text style={styles.sectionLabel}>Accessibility Features</Text>
+            <Text style={styles.sectionLabel} accessibilityRole="header">Accessibility Features</Text>
             <Text style={styles.helperText}>
               Select all accessibility features that will be available at your event
             </Text>
@@ -390,6 +397,9 @@ const CreateGroupEventScreen = () => {
                     feature.selected && styles.featureItemSelected
                   ]}
                   onPress={() => toggleAccessibilityFeature(feature.id)}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={feature.name}
+                  accessibilityState={{ checked: feature.selected }}
                 >
                   <Text 
                     style={[
@@ -409,8 +419,9 @@ const CreateGroupEventScreen = () => {
               <TouchableOpacity
                 style={[styles.featureItem, styles.addFeatureButton]}
                 onPress={() => setShowCustomFeatureInput(true)}
+                accessibilityRole="button"
               >
-                <Ionicons name="add-circle-outline" size={20} color="#4B7BF5" />
+                <Ionicons name="add-circle-outline" size={20} color="#2E5BDB" />
                 <Text style={styles.addFeatureText}>Add Custom Feature</Text>
               </TouchableOpacity>
             </View>
@@ -423,9 +434,10 @@ const CreateGroupEventScreen = () => {
                   value={customFeature}
                   onChangeText={setCustomFeature}
                   placeholder="Enter custom accessibility feature"
-                  placeholderTextColor="#999"
+                  placeholderTextColor="#6B6B6B"
                   returnKeyType="done"
                   onSubmitEditing={addCustomFeature}
+                  accessibilityLabel="Custom accessibility feature"
                 />
                 <View style={styles.customFeatureButtons}>
                   <TouchableOpacity
@@ -434,12 +446,16 @@ const CreateGroupEventScreen = () => {
                       setShowCustomFeatureInput(false);
                       setCustomFeature('');
                     }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel adding custom feature"
                   >
                     <Text style={styles.cancelButtonText}>Cancel</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.customFeatureButton, styles.addButton]}
                     onPress={addCustomFeature}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add this feature"
                   >
                     <Text style={styles.addButtonText}>Add</Text>
                   </TouchableOpacity>
@@ -450,9 +466,9 @@ const CreateGroupEventScreen = () => {
 
           {/* Friends Section */}
           <View style={styles.formSection}>
-            <Text style={styles.sectionLabel}>Invite Friends</Text>
+            <Text style={styles.sectionLabel} accessibilityRole="header">Invite Friends</Text>
             {loadingFriends ? (
-              <ActivityIndicator size="small" color="#4B7BF5" />
+              <ActivityIndicator size="small" color="#2E5BDB" accessibilityLabel="Loading friends" />
             ) : friends.length > 0 ? (
               <View style={styles.friendsContainer}>
                 {friends.map(friend => renderFriend({ item: friend }))}
@@ -464,14 +480,15 @@ const CreateGroupEventScreen = () => {
 
           {/* Visibility */}
           <View style={styles.formSection}>
-            <Text style={styles.sectionLabel}>Visibility</Text>
+            <Text style={styles.sectionLabel} accessibilityRole="header">Visibility</Text>
             <View style={styles.switchContainer}>
               <Text style={styles.switchLabel}>Make this event public</Text>
               <Switch
                 value={isPublic}
                 onValueChange={setIsPublic}
-                trackColor={{ false: '#D1D1D6', true: '#4CAF50' }}
+                trackColor={{ false: '#D1D1D6', true: '#2E7D32' }}
                 thumbColor={isPublic ? '#fff' : '#fff'}
+                accessibilityLabel="Make this event public"
               />
             </View>
             <Text style={styles.helperText}>
@@ -486,6 +503,9 @@ const CreateGroupEventScreen = () => {
             style={styles.submitButton}
             onPress={handleSubmit}
             disabled={submitting}
+            accessibilityRole="button"
+            accessibilityLabel="Create event"
+            accessibilityState={{ busy: submitting }}
           >
             {submitting ? (
               <ActivityIndicator color="white" />
@@ -537,7 +557,7 @@ const styles = StyleSheet.create({
   },
   categoryText: {
     fontSize: 14,
-    color: '#4B7BF5',
+    color: '#2E5BDB',
     fontWeight: '500',
   },
   formSection: {
@@ -588,10 +608,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     borderColor: '#E0E0E0',
+    minHeight: 48,
   },
   featureItemSelected: {
-    backgroundColor: '#4B7BF5',
-    borderColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
+    borderColor: '#2E5BDB',
   },
   featureText: {
     fontSize: 14,
@@ -617,7 +638,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   submitButton: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#2E7D32',
     borderRadius: 12,
     padding: 16,
     alignItems: 'center',
@@ -641,11 +662,11 @@ const styles = StyleSheet.create({
   },
   addFeatureButton: {
     backgroundColor: '#F0F4FF',
-    borderColor: '#4B7BF5',
+    borderColor: '#2E5BDB',
     borderStyle: 'dashed',
   },
   addFeatureText: {
-    color: '#4B7BF5',
+    color: '#2E5BDB',
     marginLeft: 8,
   },
   customFeatureContainer: {
@@ -674,6 +695,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 8,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   cancelButton: {
     backgroundColor: '#F5F5F5',
@@ -683,7 +706,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   addButton: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
   },
   addButtonText: {
     color: 'white',
@@ -704,7 +727,7 @@ const styles = StyleSheet.create({
   },
   friendItemSelected: {
     backgroundColor: '#E8F1FF',
-    borderColor: '#4B7BF5',
+    borderColor: '#2E5BDB',
   },
   friendName: {
     flex: 1,
@@ -729,7 +752,7 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#4B7BF5',
+    color: '#2E5BDB',
   },
 });
 

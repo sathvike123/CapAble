@@ -11,12 +11,13 @@ import {
   ActivityIndicator,
   Animated
 } from 'react-native';
-import { Ionicons, Feather } from '@expo/vector-icons';
+import { Ionicons, Feather } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import FriendButton from '@/components/FriendButton';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RECENT_SEARCHES_KEY } from '@/constants/storageKeys';
+import { announce, describe, describeCount } from '@/lib/accessibility';
 
 interface User {
   id: string;
@@ -103,6 +104,12 @@ const SearchScreen = () => {
 
         setUserResults(users.data || []);
         setActivityResults(activities.data || []);
+
+        const people = users.data?.length ?? 0;
+        const found = activities.data?.length ?? 0;
+        announce(people + found === 0
+          ? 'No matches found'
+          : `Found ${describeCount(people, 'person', 'people')} and ${describeCount(found, 'activity', 'activities')}`);
       } catch (error) {
         if (outdated) return;
         console.error('Search error:', error);
@@ -157,7 +164,7 @@ const SearchScreen = () => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Search</Text>
+      <Text style={styles.title} accessibilityRole="header">Search</Text>
       
       {/* Search Bar */}
       <View style={styles.searchBarContainer}>
@@ -165,17 +172,21 @@ const SearchScreen = () => {
         <TextInput
           style={styles.searchInput}
           placeholder="Search activities or users"
-          placeholderTextColor="#999"
+          placeholderTextColor="#6B6B6B"
           value={searchQuery}
           onChangeText={setSearchQuery}
           onSubmitEditing={handleSearchSubmit}
           returnKeyType="search"
+          accessibilityLabel="Search activities or users"
         />
         <Animated.View style={{ opacity: clearButtonOpacity }}>
           <TouchableOpacity 
             onPress={() => setSearchQuery('')}
             style={styles.clearButton}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            disabled={!searchQuery}
           >
             <Ionicons name="close-circle" size={20} color="#666" />
           </TouchableOpacity>
@@ -184,34 +195,44 @@ const SearchScreen = () => {
 
       <ScrollView style={styles.contentContainer}>
         {/* Loading Indicator */}
-        {loading && <ActivityIndicator size="large" color="#007AFF" style={styles.loadingIndicator} />}
+        {loading && (
+          <ActivityIndicator
+            size="large"
+            color="#0062CC"
+            style={styles.loadingIndicator}
+            accessibilityLabel="Searching"
+          />
+        )}
 
         {/* No Matches Found */}
         {!loading && searchQuery && userResults.length === 0 && activityResults.length === 0 && (
-          <Text style={styles.noMatchesText}>No matches found</Text>
+          <Text style={styles.noMatchesText} accessibilityLiveRegion="polite">No matches found</Text>
         )}
 
         {/* Recent Searches Section */}
         {!searchQuery && (
           <>
-            <Text style={styles.sectionTitle}>Recent Searches</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">Recent Searches</Text>
             {recentSearches.map((search, index) => (
-              <TouchableOpacity 
-                key={index} 
-                style={styles.recentSearchItem}
-                onPress={() => setSearchQuery(search)}
-              >
-                <View style={styles.recentSearchLeft}>
+              <View key={index} style={styles.recentSearchItem}>
+                <TouchableOpacity
+                  style={styles.recentSearchLeft}
+                  onPress={() => setSearchQuery(search)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Search again for ${search}`}
+                >
                   <Ionicons name="time-outline" size={20} color="#666" />
                   <Text style={styles.recentSearchText}>{search}</Text>
-                </View>
-                <TouchableOpacity 
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.removeRecentButton}
                   onPress={() => removeRecentSearch(search)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${search} from recent searches`}
                 >
                   <Ionicons name="close" size={20} color="#666" />
                 </TouchableOpacity>
-              </TouchableOpacity>
+              </View>
             ))}
           </>
         )}
@@ -222,18 +243,20 @@ const SearchScreen = () => {
             {/* Users Section */}
             {userResults.length > 0 && (
               <>
-                <Text style={styles.resultsSectionTitle}>People</Text>
+                <Text style={styles.resultsSectionTitle} accessibilityRole="header">People</Text>
                 {userResults.map((user) => (
-                  <TouchableOpacity
-                    key={user.id}
-                    style={styles.userCard}
-                    onPress={() => handleUserSelect(user)}
-                  >
-                    <View style={styles.userInfo}>
+                  <View key={user.id} style={styles.userCard}>
+                    <TouchableOpacity
+                      style={styles.userInfo}
+                      onPress={() => handleUserSelect(user)}
+                      accessibilityRole="button"
+                      accessibilityLabel={user.name}
+                      accessibilityHint="Opens their profile"
+                    >
                       <Text style={styles.userName}>{user.name}</Text>
-                    </View>
-                    <FriendButton userId={user.id} />
-                  </TouchableOpacity>
+                    </TouchableOpacity>
+                    <FriendButton userId={user.id} name={user.name} />
+                  </View>
                 ))}
               </>
             )}
@@ -241,12 +264,14 @@ const SearchScreen = () => {
             {/* Activities Section */}
             {activityResults.length > 0 && (
               <>
-                <Text style={styles.resultsSectionTitle}>Activities</Text>
+                <Text style={styles.resultsSectionTitle} accessibilityRole="header">Activities</Text>
                 {activityResults.map((activity) => (
                   <TouchableOpacity
                     key={activity.id}
                     style={styles.activityCard}
                     onPress={() => router.push(`/activityView?id=${activity.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={describe(activity.name, activity.category, activity.description)}
                   >
                     <View style={styles.activityInfo}>
                       <Text style={styles.activityName}>{activity.name}</Text>
@@ -289,8 +314,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     paddingHorizontal: 16,
     borderRadius: 12,
-    height: 50,
     marginBottom: 20,
+    minHeight: 50,
   },
   searchIcon: {
     marginRight: 10,
@@ -301,7 +326,7 @@ const styles = StyleSheet.create({
     color: '#000',
   },
   clearButton: {
-    padding: 4,
+    padding: 14,
   },
   contentContainer: {
     flex: 1,
@@ -325,7 +350,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 16,
+    paddingVertical: 4,
     paddingHorizontal: 16,
     backgroundColor: '#F8F8F8',
     marginBottom: 8,
@@ -334,11 +359,16 @@ const styles = StyleSheet.create({
   recentSearchLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    minHeight: 48,
   },
   recentSearchText: {
     marginLeft: 12,
     fontSize: 16,
     color: '#333',
+  },
+  removeRecentButton: {
+    padding: 14,
   },
   userCard: {
     flexDirection: 'row',
@@ -347,9 +377,12 @@ const styles = StyleSheet.create({
     padding: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
+    paddingVertical: 8,
   },
   userInfo: {
     flex: 1,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   userName: {
     fontSize: 16,

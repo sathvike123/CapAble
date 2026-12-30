@@ -12,7 +12,7 @@ import {
   Alert,
 } from 'react-native';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityStats } from '@/lib/activityStats';
 import { deleteAccount } from '@/lib/account';
@@ -22,6 +22,7 @@ import { acceptFriendRequest, declineFriendRequest } from '@/lib/friends';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RECENT_SEARCHES_KEY } from '@/constants/storageKeys';
+import { announce, describe, describeCount, describeLog } from '@/lib/accessibility';
 
 interface ActivityLog {
   id: string;
@@ -212,6 +213,8 @@ export default function ProfileScreen() {
       // Remove the request from the list
       setFriendRequests(prev => prev.filter(r => r.id !== requestId));
 
+      announce(accept ? 'Friend request accepted' : 'Friend request declined');
+
       // Update friends count if accepted
       if (accept) {
         setStats(prev => ({
@@ -326,10 +329,12 @@ export default function ProfileScreen() {
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Friend Requests</Text>
+            <Text style={styles.modalTitle} accessibilityRole="header">Friend Requests</Text>
             <TouchableOpacity 
               onPress={() => setShowFriendRequests(false)}
               style={styles.closeButton}
+              accessibilityRole="button"
+              accessibilityLabel="Close friend requests"
             >
               <Ionicons name="close" size={24} color="#333" />
             </TouchableOpacity>
@@ -337,8 +342,8 @@ export default function ProfileScreen() {
 
           {loadingRequests ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color="#4B7BF5" />
-              <Text style={styles.loadingText}>Loading requests...</Text>
+              <ActivityIndicator size="large" color="#2E5BDB" />
+              <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading requests...</Text>
             </View>
           ) : friendRequests.length === 0 ? (
             <View style={styles.emptyState}>
@@ -351,7 +356,11 @@ export default function ProfileScreen() {
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => (
                 <View style={styles.requestItem}>
-                  <View style={styles.requestProfile}>
+                  <View
+                    style={styles.requestProfile}
+                    accessible
+                    accessibilityLabel={`${item.sender.name}, sent ${new Date(item.created_at).toLocaleDateString()}`}
+                  >
                     {item.sender.pfpUrl ? (
                       <Image
                         source={{ uri: item.sender.pfpUrl }}
@@ -374,6 +383,8 @@ export default function ProfileScreen() {
                       style={[styles.requestButton, styles.acceptButton]}
                       onPress={() => handleFriendRequest(item.id, true)}
                       disabled={processingRequest}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Accept friend request from ${item.sender.name}`}
                     >
                       <Text style={styles.buttonText}>Accept</Text>
                     </TouchableOpacity>
@@ -381,6 +392,8 @@ export default function ProfileScreen() {
                       style={[styles.requestButton, styles.rejectButton]}
                       onPress={() => handleFriendRequest(item.id, false)}
                       disabled={processingRequest}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Decline friend request from ${item.sender.name}`}
                     >
                       <Text style={[styles.buttonText, styles.rejectText]}>Decline</Text>
                     </TouchableOpacity>
@@ -399,8 +412,8 @@ export default function ProfileScreen() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4B7BF5" />
-        <Text style={styles.loadingText}>Loading profile...</Text>
+        <ActivityIndicator size="large" color="#2E5BDB" />
+        <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading profile...</Text>
       </View>
     );
   }
@@ -426,6 +439,7 @@ export default function ProfileScreen() {
             disabled={savingPhoto || !profile}
             accessibilityRole="button"
             accessibilityLabel={profile?.pfpUrl ? 'Change profile photo' : 'Add profile photo'}
+            accessibilityState={{ busy: savingPhoto }}
           >
             {profile?.pfpUrl ? (
               <Image
@@ -445,27 +459,30 @@ export default function ProfileScreen() {
               )}
             </View>
           </TouchableOpacity>
-          <Text style={styles.name}>{profile?.name || 'Anonymous User'}</Text>
+          <Text style={styles.name} accessibilityRole="header">{profile?.name || 'Anonymous User'}</Text>
           <Text style={styles.username}>@{profile?.name?.split(' ')[0].toLowerCase() || 'user'}</Text>
         </View>
 
         {/* Stats Section */}
         <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
+          <View style={styles.statItem} accessible accessibilityLabel={`Activities: ${stats.totalActivities}`}>
             <Text style={styles.statValue}>{stats.totalActivities}</Text>
             <Text style={styles.statLabel}>Activities</Text>
           </View>
-          <View style={styles.statItem}>
+          <View style={styles.statItem} accessible accessibilityLabel={describeCount(Math.round(stats.totalDuration / 60), 'hour')}>
             <Text style={styles.statValue}>{Math.round(stats.totalDuration / 60)}</Text>
             <Text style={styles.statLabel}>Hours</Text>
           </View>
-          <View style={styles.statItem}>
+          <View style={styles.statItem} accessible accessibilityLabel={describeCount(stats.totalDistance, 'mile')}>
             <Text style={styles.statValue}>{stats.totalDistance}</Text>
             <Text style={styles.statLabel}>Miles</Text>
           </View>
           <TouchableOpacity 
             style={styles.statItem}
             onPress={() => router.push('/friendsList')}
+            accessibilityRole="button"
+            accessibilityLabel={describeCount(stats.friendsCount, 'friend')}
+            accessibilityHint="Opens your friends list"
           >
             <Text style={styles.statValue}>{stats.friendsCount}</Text>
             <Text style={[styles.statLabel, styles.clickableLabel]}>Friends</Text>
@@ -476,8 +493,10 @@ export default function ProfileScreen() {
         <TouchableOpacity
           style={styles.friendRequestsButton}
           onPress={() => setShowFriendRequests(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Friend requests"
         >
-          <Ionicons name="people" size={24} color="#4B7BF5" />
+          <Ionicons name="people" size={24} color="#2E5BDB" />
           <Text style={styles.friendRequestsText}>Friend Requests</Text>
           <View style={styles.arrowContainer}>
             <Ionicons name="chevron-forward" size={24} color="#666" />
@@ -486,7 +505,7 @@ export default function ProfileScreen() {
 
         {/* Recent Activities */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recent Activities</Text>
+          <Text style={styles.sectionTitle} accessibilityRole="header">Recent Activities</Text>
           {recentLogs.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons name="fitness-outline" size={48} color="#ccc" />
@@ -504,6 +523,8 @@ export default function ProfileScreen() {
                   pathname: '/activityLogDetail',
                   params: { id: log.id }
                 })}
+                accessibilityRole="button"
+                accessibilityLabel={describe(log.activity.name, describeLog(log))}
               >
                 <View style={styles.activityHeader}>
                   <View style={styles.activityInfo}>
@@ -535,7 +556,7 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
+        <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut} accessibilityRole="button">
           <Text style={styles.signOutText}>Sign Out</Text>
         </TouchableOpacity>
 
@@ -543,6 +564,9 @@ export default function ProfileScreen() {
           style={styles.deleteAccountButton}
           onPress={handleDeleteAccount}
           disabled={deleting}
+          accessibilityRole="button"
+          accessibilityLabel="Delete account"
+          accessibilityState={{ busy: deleting }}
         >
           {deleting ? (
             <ActivityIndicator color="#666" />
@@ -604,7 +628,7 @@ const styles = StyleSheet.create({
     borderRadius: 50,
   },
   avatarPlaceholder: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -660,7 +684,7 @@ const styles = StyleSheet.create({
   },
   emptyStateSubtext: {
     fontSize: 14,
-    color: '#999',
+    color: '#6B6B6B',
     marginTop: 8,
     textAlign: 'center',
   },
@@ -716,7 +740,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#FF3B30',
+    borderColor: '#D70015',
   },
   deleteAccountButton: {
     alignItems: 'center',
@@ -730,7 +754,7 @@ const styles = StyleSheet.create({
   signOutText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FF3B30',
+    color: '#D70015',
   },
   friendRequestsButton: {
     flexDirection: 'row',
@@ -778,7 +802,7 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   closeButton: {
-    padding: 4,
+    padding: 12,
   },
   requestsList: {
     padding: 16,
@@ -825,9 +849,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 8,
     alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
   },
   acceptButton: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
   },
   rejectButton: {
     backgroundColor: '#fff',
@@ -848,6 +874,6 @@ const styles = StyleSheet.create({
     marginVertical: 8,
   },
   clickableLabel: {
-    color: '#4B7BF5',
+    color: '#2E5BDB',
   },
 });

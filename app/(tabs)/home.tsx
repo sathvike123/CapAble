@@ -1,11 +1,12 @@
 import React, { useState, useCallback } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, Dimensions, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { startOfWeek } from 'date-fns';
 import { supabase } from '@/lib/supabase';
 import { getActivityStats } from '@/lib/activityStats';
+import { describeCount, describeEvent } from '@/lib/accessibility';
 
 interface Event {
   id: string;
@@ -30,8 +31,8 @@ const ACTIVITY_OPTIONS = [
     id: 'walking',
     name: "Walking",
     icon: 'walk' as const,
-    color: '#4CAF50',
-    gradient: ['#4CAF50', '#388E3C'] as [string, string]
+    color: '#2E7D32',
+    gradient: ['#2E7D32', '#1B5E20'] as [string, string]
   },
   { 
     id: 'biking', // must match the category saved in the database
@@ -48,7 +49,12 @@ const EventCard = ({ event, onPress }: { event: Event, onPress: () => void }) =>
   const day = eventDate.getDate();
 
   return (
-    <Pressable style={styles.eventCard} onPress={onPress}>
+    <Pressable
+      style={styles.eventCard}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={describeEvent(event)}
+    >
       <View style={styles.dateContainer}>
         <Text style={styles.monthText}>{month}</Text>
         <Text style={styles.dayText}>{day}</Text>
@@ -91,12 +97,12 @@ const WeeklyProgressCard = () => {
 
   return (
     <LinearGradient
-      colors={['#7B68EE', '#9370DB']} // Purple gradient colors
+      colors={['#5E4BD8', '#6F4FC4']} // Purple gradient colors
       style={styles.cardContainer}
     >
       <View style={styles.headerSection}>
         <View>
-          <Text style={styles.headerTitle}>This Week</Text>
+          <Text style={styles.headerTitle} accessibilityRole="header">This Week</Text>
           {stats?.sessions === 0 && (
             <Text style={styles.progressText}>No activities logged yet</Text>
           )}
@@ -104,15 +110,27 @@ const WeeklyProgressCard = () => {
       </View>
 
       <View style={styles.statsSection}>
-        <View style={styles.statItem}>
+        <View
+          style={styles.statItem}
+          accessible
+          accessibilityLabel={stats ? `Activities: ${stats.sessions}` : 'Activities: loading'}
+        >
           <Text style={styles.statValue}>{stats?.sessions ?? '–'}</Text>
           <Text style={styles.statLabel}>Activities</Text>
         </View>
-        <View style={styles.statItem}>
+        <View
+          style={styles.statItem}
+          accessible
+          accessibilityLabel={stats ? `Active minutes: ${stats.totalDuration}` : 'Active minutes: loading'}
+        >
           <Text style={styles.statValue}>{stats?.totalDuration ?? '–'}</Text>
           <Text style={styles.statLabel}>Active Minutes</Text>
         </View>
-        <View style={styles.statItem}>
+        <View
+          style={styles.statItem}
+          accessible
+          accessibilityLabel={stats ? `Distance: ${describeCount(stats.totalDistance, 'mile')}` : 'Distance: loading'}
+        >
           <Text style={styles.statValue}>{stats ? `${stats.totalDistance} mi` : '–'}</Text>
           <Text style={styles.statLabel}>Distance</Text>
         </View>
@@ -126,6 +144,9 @@ const QuickStartCard = ({ activity, onPress }: { activity: typeof ACTIVITY_OPTIO
     <TouchableOpacity 
       style={styles.quickStartCard}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={activity.name}
+      accessibilityHint="Shows activities of this type"
     >
       <View style={[styles.iconCircle, { backgroundColor: activity.color }]}>
         <Ionicons name={activity.icon} size={24} color="#fff" />
@@ -187,19 +208,23 @@ const HomeScreen = () => {
         {/* Feed Section */}
         <View style={styles.feedSection}>
           <View style={styles.feedHeader}>
-            <Text style={styles.sectionTitle}>Feed</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">Feed</Text>
             <TouchableOpacity 
               onPress={() => router.push('/feed')}
               style={styles.viewAllButton}
+              accessibilityRole="button"
+              accessibilityLabel="View all posts"
             >
               <Text style={styles.viewAllText}>View All</Text>
-              <Ionicons name="chevron-forward" size={16} color="#4B7BF5" />
+              <Ionicons name="chevron-forward" size={16} color="#2E5BDB" />
             </TouchableOpacity>
           </View>
           
           <TouchableOpacity 
             style={styles.createPostButton}
             onPress={() => router.push('/createPost')}
+            accessibilityRole="button"
+            accessibilityLabel="Create a post"
           >
             <View style={styles.createPostContent}>
               <View style={styles.createPostAvatar}>
@@ -207,12 +232,12 @@ const HomeScreen = () => {
               </View>
               <Text style={styles.createPostText}>Share what you're up to...</Text>
             </View>
-            <Ionicons name="add-circle" size={24} color="#4B7BF5" />
+            <Ionicons name="add-circle" size={24} color="#2E5BDB" />
           </TouchableOpacity>
         </View>
 
         <View style={styles.quickStartSection}>
-          <Text style={styles.sectionTitle}>Quick Start</Text>
+          <Text style={styles.sectionTitle} accessibilityRole="header">Quick Start</Text>
           <View style={styles.quickStartGrid}>
             {ACTIVITY_OPTIONS.map((activity) => (
               <QuickStartCard
@@ -227,7 +252,7 @@ const HomeScreen = () => {
         {/* Upcoming Events Section */}
         {events.length > 0 && (
           <View style={styles.eventsSection}>
-            <Text style={styles.sectionTitle}>Upcoming Events</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">Upcoming Events</Text>
             {events.map((event) => (
               <EventCard 
                 key={event.id} 
@@ -300,7 +325,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   statLabel: {
-    color: 'rgba(255,255,255,0.8)',
+    color: '#fff',
     fontSize: 12,
     marginTop: 4,
   },
@@ -368,13 +393,14 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   dateContainer: {
-    width: 50,
-    height: 60,
     backgroundColor: '#F5F5F5',
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
+    minWidth: 50,
+    minHeight: 60,
+    padding: 4,
   },
   monthText: {
     fontSize: 14,
@@ -434,10 +460,11 @@ const styles = StyleSheet.create({
   viewAllButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 48,
   },
   viewAllText: {
     fontSize: 14,
-    color: '#4B7BF5',
+    color: '#2E5BDB',
     fontWeight: '600',
     marginRight: 8,
   },
@@ -464,7 +491,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,

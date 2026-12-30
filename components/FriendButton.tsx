@@ -8,8 +8,13 @@ import {
   getFriendship,
   sendFriendRequest,
 } from '@/lib/friends';
+import { announce } from '@/lib/accessibility';
 
-const FriendButton = ({ userId, onChange }: { userId: string; onChange?: () => void }) => {
+const FriendButton = ({ userId, name, onChange }: {
+  userId: string;
+  name: string;
+  onChange?: () => void;
+}) => {
   const [friendship, setFriendship] = useState<Friendship | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -25,10 +30,11 @@ const FriendButton = ({ userId, onChange }: { userId: string; onChange?: () => v
     refresh();
   }, [refresh]));
 
-  const run = async (action: () => Promise<void>, failureMessage: string) => {
+  const run = async (action: () => Promise<void>, successMessage: string, failureMessage: string) => {
     setBusy(true);
     try {
       await action();
+      announce(successMessage);
     } catch (error) {
       console.error(failureMessage, error);
       Alert.alert('Error', failureMessage);
@@ -43,7 +49,11 @@ const FriendButton = ({ userId, onChange }: { userId: string; onChange?: () => v
 
   if (friendship.status === 'friends') {
     return (
-      <View style={[styles.button, styles.friends]}>
+      <View
+        style={[styles.button, styles.friends]}
+        accessible
+        accessibilityLabel={`You and ${name} are friends`}
+      >
         <Text style={styles.text}>Friends</Text>
       </View>
     );
@@ -52,13 +62,20 @@ const FriendButton = ({ userId, onChange }: { userId: string; onChange?: () => v
   if (friendship.status === 'sent') {
     return (
       <View style={styles.row}>
-        <View style={[styles.button, styles.pending]}>
+        <View
+          style={[styles.button, styles.pending]}
+          accessible
+          accessibilityLabel={`Friend request to ${name} is pending`}
+        >
           <Text style={[styles.text, styles.pendingText]}>• Pending</Text>
         </View>
         <TouchableOpacity
           style={[styles.button, styles.cancel]}
-          onPress={() => run(() => cancelFriendRequest(friendship.requestId), 'Failed to cancel friend request')}
+          onPress={() => run(() => cancelFriendRequest(friendship.requestId), 'Friend request cancelled', 'Failed to cancel friend request')}
           disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel={`Cancel friend request to ${name}`}
+          accessibilityState={{ busy }}
         >
           <Text style={[styles.text, styles.cancelText]}>Cancel</Text>
         </TouchableOpacity>
@@ -71,9 +88,12 @@ const FriendButton = ({ userId, onChange }: { userId: string; onChange?: () => v
     <TouchableOpacity
       style={styles.button}
       onPress={() => friendship.status === 'received'
-        ? run(() => acceptFriendRequest(friendship.requestId), 'Failed to accept friend request')
-        : run(() => sendFriendRequest(userId), 'Failed to send friend request')}
+        ? run(() => acceptFriendRequest(friendship.requestId), 'Friend request accepted', 'Failed to accept friend request')
+        : run(() => sendFriendRequest(userId), 'Friend request sent', 'Failed to send friend request')}
       disabled={busy}
+      accessibilityRole="button"
+      accessibilityLabel={received ? `Accept friend request from ${name}` : `Add ${name} as a friend`}
+      accessibilityState={{ busy }}
     >
       <Text style={styles.text}>{received ? 'Accept Request' : 'Add Friend'}</Text>
     </TouchableOpacity>
@@ -87,24 +107,26 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   button: {
-    backgroundColor: '#007AFF',
+    backgroundColor: '#0062CC',
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 16,
+    borderRadius: 24,
     alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
   },
   friends: {
-    backgroundColor: '#34C759',
+    backgroundColor: '#1E7B34',
   },
   pending: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#FF9500',
+    borderColor: '#9A5700',
   },
   cancel: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#FF3B30',
+    borderColor: '#D70015',
   },
   text: {
     color: '#fff',
@@ -112,10 +134,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   pendingText: {
-    color: '#FF9500',
+    color: '#9A5700',
   },
   cancelText: {
-    color: '#FF3B30',
+    color: '#D70015',
   },
 });
 

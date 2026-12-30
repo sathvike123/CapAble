@@ -1,6 +1,6 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 
 interface DateTimeFieldProps {
@@ -17,6 +17,7 @@ const DateTimeField = ({ value, onChange }: DateTimeFieldProps) => {
         value={value}
         mode="datetime"
         onChange={(_, selected) => selected && onChange(selected)}
+        accessibilityLabel="Date and time"
       />
     );
   }
@@ -45,7 +46,15 @@ const DateTimeField = ({ value, onChange }: DateTimeFieldProps) => {
   };
 
   return (
-    <TouchableOpacity style={styles.button} onPress={pickDate}>
+    <TouchableOpacity
+      style={styles.button}
+      onPress={pickDate}
+      accessibilityRole="button"
+      accessibilityLabel={`Date and time, ${value.toLocaleString([], {
+        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+      })}`}
+      accessibilityHint="Opens the date picker, then the time picker"
+    >
       <Text style={styles.text}>
         {value.toLocaleDateString()} at {value.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
       </Text>
@@ -63,6 +72,7 @@ const styles = StyleSheet.create({
     borderColor: '#ddd',
     borderRadius: 8,
     padding: 12,
+    minHeight: 48,
   },
   text: {
     fontSize: 16,

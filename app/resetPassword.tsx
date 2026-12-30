@@ -65,7 +65,7 @@ const ResetPasswordScreen = () => {
   if (linkStatus === 'checking') {
     return (
       <View style={styles.container}>
-        <ActivityIndicator size="large" color="#2E3192" />
+        <ActivityIndicator size="large" color="#2E3192" accessibilityLabel="Checking your reset link" />
       </View>
     );
   }
@@ -73,7 +73,7 @@ const ResetPasswordScreen = () => {
   if (linkStatus === 'invalid') {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>This link doesn't work</Text>
+        <Text style={styles.title} accessibilityRole="header">This link doesn't work</Text>
         <Text style={styles.message}>
           It may have expired or already been used, or it was requested on another phone. Ask for a new one from the sign-in screen.
         </Text>
@@ -88,13 +88,15 @@ const ResetPasswordScreen = () => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Choose a new password</Text>
+      <Text style={styles.title} accessibilityRole="header">Choose a new password</Text>
       <Input
         placeholder="New password"
         onChangeText={setPassword}
         value={password}
         secureTextEntry
         disabled={saving}
+        accessibilityLabel="New password"
+        placeholderTextColor="#6B6B6B"
       />
       <Input
         placeholder="Confirm new password"
@@ -102,6 +104,8 @@ const ResetPasswordScreen = () => {
         value={confirmPassword}
         secureTextEntry
         disabled={saving}
+        accessibilityLabel="Confirm new password"
+        placeholderTextColor="#6B6B6B"
       />
       <Button
         title="Save password"
@@ -109,6 +113,7 @@ const ResetPasswordScreen = () => {
         loading={saving}
         disabled={saving}
         buttonStyle={styles.button}
+        accessibilityLabel="Save password"
       />
     </View>
   );

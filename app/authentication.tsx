@@ -193,7 +193,12 @@ const Authentication = () => {
       style={styles.container}
     >
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.logoContainer}>
+        <View
+          style={styles.logoContainer}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel="Welcome to CapAble"
+        >
           <View style={styles.logoCircle}>
             <Text style={styles.logoIcon}>🌐</Text>
           </View>
@@ -212,6 +217,9 @@ const Authentication = () => {
             containerStyle={styles.inputContainer}
             inputContainerStyle={styles.inputField}
             disabled={loading}
+            accessibilityLabel="Email"
+            autoComplete="email"
+            placeholderTextColor="#6B6B6B"
           />
 
           <Input
@@ -223,6 +231,8 @@ const Authentication = () => {
             containerStyle={styles.inputContainer}
             inputContainerStyle={styles.inputField}
             disabled={loading}
+            accessibilityLabel="Password"
+            placeholderTextColor="#6B6B6B"
           />
 
           {isSignUp && (
@@ -235,6 +245,8 @@ const Authentication = () => {
               containerStyle={styles.inputContainer}
               inputContainerStyle={styles.inputField}
               disabled={loading}
+              accessibilityLabel="Confirm password"
+              placeholderTextColor="#6B6B6B"
             />
           )}
 
@@ -245,6 +257,7 @@ const Authentication = () => {
             disabled={loading}
             buttonStyle={styles.signInButton}
             titleStyle={styles.signInButtonText}
+            accessibilityLabel={isSignUp ? 'Create account' : 'Sign in'}
           />
 
           {!isSignUp && (
@@ -252,6 +265,7 @@ const Authentication = () => {
               style={styles.toggleButton}
               onPress={sendResetLink}
               disabled={loading}
+              accessibilityRole="button"
             >
               <Text style={styles.toggleText}>Forgot password?</Text>
             </TouchableOpacity>
@@ -261,6 +275,7 @@ const Authentication = () => {
             style={styles.toggleButton}
             onPress={toggleMode}
             disabled={loading}
+            accessibilityRole="button"
           >
             <Text style={styles.toggleText}>
               {isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'}
@@ -359,6 +374,8 @@ const styles = StyleSheet.create({
   toggleButton: {
     alignItems: 'center',
     paddingVertical: 14,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   toggleText: {
     color: '#2E3192',

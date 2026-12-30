@@ -2,7 +2,7 @@ import { View, Text } from 'react-native'
 import React from 'react'
 import { Tabs } from 'expo-router'
 import Colors from '@/constants/Colors'
-import { MaterialCommunityIcons, Entypo, Ionicons, Feather } from '@expo/vector-icons';
+import { Ionicons, Feather } from '@/components/Icons';
 
 const TabsLayout = () => {
     return (

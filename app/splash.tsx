@@ -14,11 +14,12 @@ const SplashScreen = () => {
     >
       <AppGradient colors={['rgba(0, 0, 0, 0.4)', 'rgba(0, 0, 0, 0.8)']}>
         <View style={styles.container}>
-          <Text style={styles.title}>Welcome to CapAble</Text>
+          <Text style={styles.title} accessibilityRole="header">Welcome to CapAble</Text>
           <Text style={styles.subtitle}>Find your friends and do activities!</Text>
           <TouchableOpacity
             style={styles.button}
             onPress={() => router.push('/authentication')} // Navigate to Authentication screen
+            accessibilityRole="button"
           >
             <Text style={styles.buttonText}>Sign In</Text>
           </TouchableOpacity>
@@ -52,11 +53,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   button: {
-    backgroundColor: '#FF5733',
+    backgroundColor: '#C63F12',
     paddingVertical: 12,
     paddingHorizontal: 30,
     borderRadius: 8,
     elevation: 3,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   buttonText: {
     fontSize: 18,

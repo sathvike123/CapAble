@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import FriendButton from '@/components/FriendButton';
+import { describeCount } from '@/lib/accessibility';
 
 interface Profile {
   id: string;
@@ -112,36 +113,36 @@ export default function SearchProfileView() {
             <View style={styles.avatar} />
           )}
         </View>
-        <Text style={styles.name}>{profile.name}</Text>
+        <Text style={styles.name} accessibilityRole="header">{profile.name}</Text>
         <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
+          <View style={styles.statItem} accessible accessibilityLabel={describeCount(friendStats.activities, 'activity', 'activities')}>
             <Text style={styles.statNumber}>{friendStats.activities}</Text>
             <Text style={styles.statLabel}>Activities</Text>
           </View>
-          <View style={styles.statItem}>
+          <View style={styles.statItem} accessible accessibilityLabel={`Following ${friendStats.following}`}>
             <Text style={styles.statNumber}>{friendStats.following}</Text>
             <Text style={styles.statLabel}>Following</Text>
           </View>
-          <View style={styles.statItem}>
+          <View style={styles.statItem} accessible accessibilityLabel={describeCount(friendStats.followers, 'follower')}>
             <Text style={styles.statNumber}>{friendStats.followers}</Text>
             <Text style={styles.statLabel}>Followers</Text>
           </View>
         </View>
         <View style={styles.actionButtons}>
-          <FriendButton userId={profile.id} onChange={fetchDetails} />
+          <FriendButton userId={profile.id} name={profile.name} onChange={fetchDetails} />
         </View>
       </View>
 
       {details && (
         <View style={styles.infoSection}>
           {details.age !== null && (
-            <View style={styles.infoItem}>
+            <View style={styles.infoItem} accessible accessibilityLabel={`Age: ${details.age}`}>
               <Text style={styles.infoLabel}>Age</Text>
               <Text style={styles.infoValue}>{details.age}</Text>
             </View>
           )}
           {details.gender && (
-            <View style={styles.infoItem}>
+            <View style={styles.infoItem} accessible accessibilityLabel={`Gender: ${details.gender}`}>
               <Text style={styles.infoLabel}>Gender</Text>
               <Text style={styles.infoValue}>{details.gender}</Text>
             </View>

@@ -1,11 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Animated, Alert } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityStats } from '@/lib/activityStats';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { describeCount, describeLog } from '@/lib/accessibility';
 
 interface ActivityLog {
   id: string;
@@ -104,8 +105,8 @@ const ActivityView = () => {
     return (
       <View style={styles.loadingContainer}>
         <StatusBar barStyle="dark-content" />
-        <ActivityIndicator size="large" color="#4B7BF5" />
-        <Text style={styles.loadingText}>Loading activity details...</Text>
+        <ActivityIndicator size="large" color="#2E5BDB" />
+        <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading activity details...</Text>
       </View>
     );
   }
@@ -132,19 +133,19 @@ const ActivityView = () => {
   const getGradientColors = (category: string): [string, string] => {
     switch (category.toLowerCase()) {
       case 'running':
-        return ['#4B7BF5', '#2E5BDB'] as [string, string];
+        return ['#2E5BDB', '#2347B0'] as [string, string];
       case 'hiking':
-        return ['#4CAF50', '#388E3C'] as [string, string];
+        return ['#2E7D32', '#1B5E20'] as [string, string];
       case 'biking':
-        return ['#FF5722', '#E64A19'] as [string, string];
+        return ['#C63F12', '#A5330B'] as [string, string];
       case 'swimming':
-        return ['#03A9F4', '#0288D1'] as [string, string];
+        return ['#0277BD', '#01579B'] as [string, string];
       case 'weightlifting':
         return ['#9C27B0', '#7B1FA2'] as [string, string];
       case 'walking':
-        return ['#FF9800', '#F57C00'] as [string, string];
+        return ['#B45309', '#92400E'] as [string, string];
       default:
-        return ['#607D8B', '#455A64'] as [string, string];
+        return ['#546E7A', '#455A64'] as [string, string];
     }
   };
 
@@ -191,7 +192,7 @@ const ActivityView = () => {
                   color="rgba(255,255,255,0.9)" 
                 />
               </View>
-              <Text style={styles.headerTitle}>{activity.name}</Text>
+              <Text style={styles.headerTitle} accessibilityRole="header">{activity.name}</Text>
               <View style={styles.categoryContainer}>
                 <Ionicons 
                   name="pricetag-outline" 
@@ -214,6 +215,7 @@ const ActivityView = () => {
                 pathname: '/logActivity',
                 params: { id: activity.id, name: activity.name }
               })}
+              accessibilityRole="button"
             >
               <Ionicons name="add-circle-outline" size={24} color="white" />
               <Text style={styles.actionButtonText}>Log Activity</Text>
@@ -224,6 +226,7 @@ const ActivityView = () => {
                 pathname: '/createGroupEvent',
                 params: { activityId: activity.id }
               })}
+              accessibilityRole="button"
             >
               <Ionicons name="people-outline" size={24} color="white" />
               <Text style={styles.actionButtonText}>Create Group Event</Text>
@@ -232,23 +235,31 @@ const ActivityView = () => {
 
           {/* Description Card */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>About</Text>
+            <Text style={styles.cardTitle} accessibilityRole="header">About</Text>
             <Text style={styles.description}>{activity.description}</Text>
           </View>
 
           {/* Statistics */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Statistics</Text>
+            <Text style={styles.cardTitle} accessibilityRole="header">Statistics</Text>
             <View style={styles.statsGrid}>
-              <View style={styles.statsItem}>
+              <View style={styles.statsItem} accessible accessibilityLabel={`Total sessions: ${stats.totalSessions}`}>
                 <Text style={styles.statsValue}>{stats.totalSessions}</Text>
                 <Text style={styles.statsLabel}>Total Sessions</Text>
               </View>
-              <View style={styles.statsItem}>
+              <View
+                style={styles.statsItem}
+                accessible
+                accessibilityLabel={`Average duration: ${describeCount(stats.averageDuration, 'minute')}`}
+              >
                 <Text style={styles.statsValue}>{stats.averageDuration}m</Text>
                 <Text style={styles.statsLabel}>Avg Duration</Text>
               </View>
-              <View style={styles.statsItem}>
+              <View
+                style={styles.statsItem}
+                accessible
+                accessibilityLabel={`Total distance: ${describeCount(stats.totalDistance, 'mile')}`}
+              >
                 <Text style={styles.statsValue}>{stats.totalDistance} mi</Text>
                 <Text style={styles.statsLabel}>Total Distance</Text>
               </View>
@@ -257,7 +268,7 @@ const ActivityView = () => {
 
           {/* Recent History */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Recent History</Text>
+            <Text style={styles.cardTitle} accessibilityRole="header">Recent History</Text>
             {activityLogs.length === 0 ? (
               <View style={styles.emptyStateContainer}>
                 <Ionicons name="document-text-outline" size={48} color="#ccc" />
@@ -273,6 +284,8 @@ const ActivityView = () => {
                     pathname: '/activityLogDetail',
                     params: { id: log.id }
                   })}
+                  accessibilityRole="button"
+                  accessibilityLabel={describeLog(log)}
                 >
                   <View style={styles.historyHeader}>
                     <Text style={styles.historyDate}>
@@ -311,12 +324,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerContainer: {
-    height: 280,
     position: 'relative',
+    minHeight: 280,
   },
   headerGradient: {
-    flex: 1,
     justifyContent: 'flex-end',
+    flexGrow: 1,
   },
   headerContent: {
     alignItems: 'center',
@@ -391,10 +404,10 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   primaryButton: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
   },
   secondaryButton: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#2E7D32',
   },
   actionButtonText: {
     color: 'white',

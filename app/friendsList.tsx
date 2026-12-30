@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
+import { describe } from '@/lib/accessibility';
 
 interface Friend {
   id: string;
@@ -74,6 +75,9 @@ export default function FriendsListScreen() {
         pathname: '/searchProfileView',
         params: { userId: item.id }
       })}
+      accessibilityRole="button"
+      accessibilityLabel={describe(item.name, item.age && `${item.age} years old`, item.gender)}
+      accessibilityHint="Opens their profile"
     >
       <View style={styles.friendInfo}>
         {item.avatar_url ? (
@@ -100,8 +104,8 @@ export default function FriendsListScreen() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4B7BF5" />
-        <Text style={styles.loadingText}>Loading friends...</Text>
+        <ActivityIndicator size="large" color="#2E5BDB" />
+        <Text style={styles.loadingText} accessibilityLiveRegion="polite">Loading friends...</Text>
       </View>
     );
   }
@@ -171,7 +175,7 @@ const styles = StyleSheet.create({
     borderRadius: 25,
   },
   avatarPlaceholder: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     justifyContent: 'center',
     alignItems: 'center',
   },

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Modal, FlatList, Alert, ActivityIndicator } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icons';
 import { supabase } from '@/lib/supabase';
 import { getActivityIcon } from '@/constants/activityIcons';
 import DateTimeField from '@/components/DateTimeField';
@@ -104,10 +104,12 @@ const CreateCommunityEventScreen = () => {
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Select Activity</Text>
+            <Text style={styles.modalTitle} accessibilityRole="header">Select Activity</Text>
             <TouchableOpacity 
               onPress={() => setShowActivityPicker(false)}
               style={styles.closeButton}
+              accessibilityRole="button"
+              accessibilityLabel="Close activity list"
             >
               <Ionicons name="close" size={24} color="#333" />
             </TouchableOpacity>
@@ -123,13 +125,16 @@ const CreateCommunityEventScreen = () => {
                   setSelectedActivity(item);
                   setShowActivityPicker(false);
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${item.category}`}
+                accessibilityState={{ selected: selectedActivity?.id === item.id }}
               >
                 <View style={styles.activityItemContent}>
                   <View style={styles.activityIcon}>
                     <Ionicons 
                       name={getActivityIcon(item.category)} 
                       size={24} 
-                      color="#4B7BF5" 
+                      color="#2E5BDB" 
                     />
                   </View>
                   <View style={styles.activityDetails}>
@@ -137,7 +142,7 @@ const CreateCommunityEventScreen = () => {
                     <Text style={styles.activityCategory}>{item.category}</Text>
                   </View>
                   {selectedActivity?.id === item.id && (
-                    <Ionicons name="checkmark-circle" size={24} color="#4B7BF5" />
+                    <Ionicons name="checkmark-circle" size={24} color="#2E5BDB" />
                   )}
                 </View>
               </TouchableOpacity>
@@ -163,13 +168,16 @@ const CreateCommunityEventScreen = () => {
         <TouchableOpacity
           style={styles.activitySelector}
           onPress={() => setShowActivityPicker(true)}
+          accessibilityRole="button"
+          accessibilityLabel={selectedActivity ? `Activity, ${selectedActivity.name}` : 'Select an activity, required'}
+          accessibilityHint="Opens the list of activities"
         >
           {selectedActivity ? (
             <View style={styles.selectedActivityContainer}>
               <Ionicons 
                 name={getActivityIcon(selectedActivity.category)} 
                 size={24} 
-                color="#4B7BF5" 
+                color="#2E5BDB" 
               />
               <Text style={styles.selectedActivityText}>{selectedActivity.name}</Text>
             </View>
@@ -185,6 +193,8 @@ const CreateCommunityEventScreen = () => {
           value={title}
           onChangeText={setTitle}
           placeholder="Enter event title"
+          accessibilityLabel="Event title"
+          placeholderTextColor="#6B6B6B"
         />
 
         <Text style={styles.label}>Description</Text>
@@ -195,6 +205,8 @@ const CreateCommunityEventScreen = () => {
           placeholder="Enter event description"
           multiline
           numberOfLines={4}
+          accessibilityLabel="Description"
+          placeholderTextColor="#6B6B6B"
         />
 
         <Text style={styles.label}>Location</Text>
@@ -203,6 +215,8 @@ const CreateCommunityEventScreen = () => {
           value={location}
           onChangeText={setLocation}
           placeholder="Enter event location"
+          accessibilityLabel="Location"
+          placeholderTextColor="#6B6B6B"
         />
 
         <Text style={styles.label}>Date and Time</Text>
@@ -215,6 +229,8 @@ const CreateCommunityEventScreen = () => {
           onChangeText={setMaxParticipants}
           placeholder="Enter max participants"
           keyboardType="numeric"
+          accessibilityLabel="Maximum participants"
+          placeholderTextColor="#6B6B6B"
         />
 
         <Text style={styles.label}>Accessibility Features</Text>
@@ -223,12 +239,17 @@ const CreateCommunityEventScreen = () => {
           value={accessibilityFeatures}
           onChangeText={setAccessibilityFeatures}
           placeholder="Enter features (comma-separated)"
+          accessibilityLabel="Accessibility features, separated by commas"
+          placeholderTextColor="#6B6B6B"
         />
 
         <TouchableOpacity 
           style={[styles.submitButton, !selectedActivity && styles.submitButtonDisabled]} 
           onPress={handleSubmit}
           disabled={!selectedActivity || submitting}
+          accessibilityRole="button"
+          accessibilityLabel="Create event"
+          accessibilityState={{ busy: submitting }}
         >
           {submitting ? (
             <ActivityIndicator color="#fff" />
@@ -266,8 +287,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   textArea: {
-    height: 100,
     textAlignVertical: 'top',
+    minHeight: 100,
   },
   activitySelector: {
     flexDirection: 'row',
@@ -290,7 +311,7 @@ const styles = StyleSheet.create({
   },
   placeholderText: {
     fontSize: 16,
-    color: '#999',
+    color: '#6B6B6B',
   },
   modalOverlay: {
     flex: 1,
@@ -317,7 +338,7 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   closeButton: {
-    padding: 4,
+    padding: 12,
   },
   activityItem: {
     padding: 16,
@@ -353,7 +374,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E0E0E0',
   },
   submitButton: {
-    backgroundColor: '#4B7BF5',
+    backgroundColor: '#2E5BDB',
     padding: 16,
     borderRadius: 8,
     alignItems: 'center',
