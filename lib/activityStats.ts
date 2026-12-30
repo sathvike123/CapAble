@@ -1,24 +1,20 @@
 import { supabase } from '@/lib/supabase';
 
-// Totals across a user's logs, optionally for one activity or since a date.
+// Totals across the signed-in person's logs, optionally for one activity or since a date.
 export const getActivityStats = async (
-  userId: string,
   { activityId, since }: { activityId?: string; since?: Date } = {}
 ) => {
-  let query = supabase
-    .from('activity_logs')
-    .select('duration, distance', { count: 'exact' })
-    .eq('user_id', userId);
-  if (activityId) query = query.eq('activity_id', activityId);
-  if (since) query = query.gte('date', since.toISOString());
-
-  const { data, count, error } = await query;
+  const { data, error } = await supabase
+    .rpc('get_activity_stats', {
+      only_activity: activityId ?? null,
+      since: since?.toISOString() ?? null,
+    })
+    .single<{ sessions: number; total_duration: number; total_distance: number }>();
   if (error) throw error;
 
-  const totalDistance = data.reduce((sum, log) => sum + (log.distance || 0), 0);
   return {
-    sessions: count ?? data.length,
-    totalDuration: data.reduce((sum, log) => sum + (log.duration || 0), 0),
-    totalDistance: Number(totalDistance.toFixed(2)),
+    sessions: data.sessions,
+    totalDuration: data.total_duration,
+    totalDistance: data.total_distance,
   };
 };

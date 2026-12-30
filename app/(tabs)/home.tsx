@@ -87,9 +87,7 @@ const WeeklyProgressCard = () => {
   useFocusEffect(useCallback(() => {
     const fetchStats = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-        setStats(await getActivityStats(user.id, { since: startOfWeek(new Date()) }));
+        setStats(await getActivityStats({ since: startOfWeek(new Date()) }));
       } catch (error) {
         console.error('Error fetching weekly progress:', error);
       }

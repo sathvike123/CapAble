@@ -142,7 +142,7 @@ export default function ProfileScreen() {
 
       setRecentLogs(data || []);
 
-      const { sessions, totalDuration, totalDistance } = await getActivityStats(user.id);
+      const { sessions, totalDuration, totalDistance } = await getActivityStats();
       setStats(prev => ({ ...prev, totalActivities: sessions, totalDuration, totalDistance }));
     } catch (error) {
       console.error('Error fetching activity logs:', error);

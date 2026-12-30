@@ -32,12 +32,17 @@ interface Post {
   }[];
 }
 
+const POSTS_PER_PAGE = 20;
+
 export default function FeedScreen() {
   const router = useRouter();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const postCount = useRef(0);
+  const fetching = useRef(false);
+  const [hasOlder, setHasOlder] = useState(false);
   const likesInProgress = useRef(new Set<string>());
 
   // Reload on return, so new comments are counted
@@ -45,12 +50,18 @@ export default function FeedScreen() {
     fetchPosts();
   }, []));
 
-  const fetchPosts = async () => {
+  // Loads the newest posts, or the page after the oldest one shown
+  const fetchPosts = async (before?: string) => {
+    if (before && fetching.current) return;
+    fetching.current = true;
+    // When reloading, fetch as many as are already shown, so the list doesn't jump
+    // (1,000 is the most the API returns at once).
+    const limit = before ? POSTS_PER_PAGE : Math.min(Math.max(POSTS_PER_PAGE, postCount.current), 1000);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data, error } = await supabase
+      let query = supabase
         .from('posts')
         .select(`
           *,
@@ -72,7 +83,11 @@ export default function FeedScreen() {
           my_likes:post_likes (user_id)
         `)
         .eq('my_likes.user_id', user.id)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (before) query = query.lt('created_at', before);
+
+      const { data, error } = await query;
 
       if (error) throw error;
 
@@ -92,10 +107,18 @@ export default function FeedScreen() {
         participants: post.participants?.map((p: any) => p.user) || []
       }));
 
-      setPosts(transformedPosts);
+      setHasOlder(transformedPosts.length === limit);
+      setPosts(current => {
+        const shown = before ? current : [];
+        const known = new Set(shown.map(post => post.id));
+        const next = [...shown, ...transformedPosts.filter(post => !known.has(post.id))];
+        postCount.current = next.length;
+        return next;
+      });
     } catch (error) {
       console.error('Error fetching posts:', error);
     } finally {
+      fetching.current = false;
       setLoading(false);
       setRefreshing(false);
     }
@@ -268,6 +291,13 @@ export default function FeedScreen() {
               tintColor="#2E5BDB"
             />
           }
+          onEndReached={() => {
+            if (hasOlder) fetchPosts(posts[posts.length - 1].created_at);
+          }}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={hasOlder
+            ? <ActivityIndicator color="#2E5BDB" accessibilityLabel="Loading older posts" />
+            : null}
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Ionicons name="newspaper-outline" size={64} color="#CCCCCC" />
