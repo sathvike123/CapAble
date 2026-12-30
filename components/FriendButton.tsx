@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   Friendship,
   acceptFriendRequest,
@@ -9,12 +9,14 @@ import {
   sendFriendRequest,
 } from '@/lib/friends';
 import { announce } from '@/lib/accessibility';
+import { unblockUser } from '@/lib/messages';
 
 const FriendButton = ({ userId, name, onChange }: {
   userId: string;
   name: string;
   onChange?: () => void;
 }) => {
+  const router = useRouter();
   const [friendship, setFriendship] = useState<Friendship | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -49,13 +51,38 @@ const FriendButton = ({ userId, name, onChange }: {
 
   if (friendship.status === 'friends') {
     return (
-      <View
-        style={[styles.button, styles.friends]}
-        accessible
-        accessibilityLabel={`You and ${name} are friends`}
-      >
-        <Text style={styles.text}>Friends</Text>
+      <View style={styles.row}>
+        <View
+          style={[styles.button, styles.friends]}
+          accessible
+          accessibilityLabel={`You and ${name} are friends`}
+        >
+          <Text style={styles.text}>Friends</Text>
+        </View>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => router.push({ pathname: '/chat', params: { userId, name } })}
+          accessibilityRole="button"
+          accessibilityLabel={`Message ${name}`}
+        >
+          <Text style={styles.text}>Message</Text>
+        </TouchableOpacity>
       </View>
+    );
+  }
+
+  if (friendship.status === 'blocked') {
+    return (
+      <TouchableOpacity
+        style={[styles.button, styles.cancel]}
+        onPress={() => run(() => unblockUser(userId), `${name} is unblocked`, `Failed to unblock ${name}`)}
+        disabled={busy}
+        accessibilityRole="button"
+        accessibilityLabel={`Unblock ${name}`}
+        accessibilityState={{ busy }}
+      >
+        <Text style={[styles.text, styles.cancelText]}>Unblock</Text>
+      </TouchableOpacity>
     );
   }
 

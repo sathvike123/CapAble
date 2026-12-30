@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
 export type Friendship =
-  | { status: 'self' | 'not_friends' | 'friends' }
+  | { status: 'self' | 'not_friends' | 'friends' | 'blocked' }
   | { status: 'sent' | 'received'; requestId: string };
 
 const getMyId = async () => {
@@ -14,7 +14,7 @@ export const getFriendship = async (userId: string): Promise<Friendship> => {
   const me = await getMyId();
   if (userId === me) return { status: 'self' };
 
-  const [friendships, requests] = await Promise.all([
+  const [friendships, requests, blocks] = await Promise.all([
     supabase
       .from('friendships')
       .select('user1_id')
@@ -24,9 +24,14 @@ export const getFriendship = async (userId: string): Promise<Friendship> => {
       .select('id, sender_id')
       .eq('status', 'pending')
       .or(`and(sender_id.eq.${me},receiver_id.eq.${userId}),and(sender_id.eq.${userId},receiver_id.eq.${me})`),
+    // People can only see blocks they made themselves
+    supabase.from('blocks').select('blocked_id').eq('blocked_id', userId),
   ]);
   if (friendships.error) throw friendships.error;
   if (requests.error) throw requests.error;
+  if (blocks.error) throw blocks.error;
+
+  if (blocks.data.length > 0) return { status: 'blocked' };
 
   if (friendships.data.length > 0) return { status: 'friends' };
 

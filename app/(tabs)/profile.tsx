@@ -274,7 +274,7 @@ export default function ProfileScreen() {
   const handleDeleteAccount = () => {
     Alert.alert(
       'Delete Account',
-      "This permanently deletes your profile, posts, photos, activity logs, friends and any events you created. It can't be undone.",
+      "This permanently deletes your profile, posts, photos, messages, activity logs, friends and any events you created. It can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         {

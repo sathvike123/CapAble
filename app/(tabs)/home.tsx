@@ -2,11 +2,13 @@ import React, { useState, useCallback } from 'react';
 import { View, Text, ScrollView, StyleSheet, Pressable, Dimensions, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@/components/Icons';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, Tabs } from 'expo-router';
 import { startOfWeek } from 'date-fns';
 import { supabase } from '@/lib/supabase';
 import { getActivityStats } from '@/lib/activityStats';
 import { describeCount, describeEvent } from '@/lib/accessibility';
+import InboxButton from '@/components/InboxButton';
+import { getInbox, subscribeToMessages } from '@/lib/messages';
 
 interface Event {
   id: string;
@@ -159,10 +161,24 @@ const QuickStartCard = ({ activity, onPress }: { activity: typeof ACTIVITY_OPTIO
 const HomeScreen = () => {
   const [selectedActivity, setSelectedActivity] = useState<string | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const router = useRouter();
 
   useFocusEffect(useCallback(() => {
     fetchEvents();
+  }, []));
+
+  useFocusEffect(useCallback(() => {
+    const fetchUnreadCount = async () => {
+      try {
+        const conversations = await getInbox();
+        setUnreadCount(conversations.reduce((total, conversation) => total + conversation.unread_count, 0));
+      } catch (error) {
+        console.error('Error fetching unread messages:', error);
+      }
+    };
+    fetchUnreadCount();
+    return subscribeToMessages(null, fetchUnreadCount, fetchUnreadCount);
   }, []));
 
   const fetchEvents = async () => {
@@ -202,6 +218,7 @@ const HomeScreen = () => {
 
   return (
     <View style={styles.container}>
+      <Tabs.Screen options={{ headerRight: () => <InboxButton unreadCount={unreadCount} /> }} />
       <ScrollView style={styles.scrollView}>
         <WeeklyProgressCard />
 
