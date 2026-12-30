@@ -50,13 +50,7 @@ const ProfileSetup = () => {
 
       console.log('Creating profile for user:', user.id);
       const { error } = await supabase
-        .from('profiles')
-        .insert([{
-          id: user.id,
-          name,
-          age: parseInt(age, 10),
-          gender,
-        }]);
+        .rpc('create_profile', { name, age: parseInt(age, 10), gender });
 
       if (error) {
         console.error('Profile creation error:', error);

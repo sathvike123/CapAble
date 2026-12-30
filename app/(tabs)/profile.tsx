@@ -38,9 +38,6 @@ interface ActivityLog {
 interface Profile {
   id: string;
   name: string;
-  age: number | null;
-  gender: string | null;
-  disability: string | null;
   pfpUrl: string | null;
 }
 
@@ -49,17 +46,11 @@ interface FriendRequest {
   sender: {
     id: string;
     name: string;
-    age: number | null;
-    gender: string | null;
-    disability: string | null;
     pfpUrl: string | null;
   };
   receiver: {
     id: string;
     name: string;
-    age: number | null;
-    gender: string | null;
-    disability: string | null;
     pfpUrl: string | null;
   };
   status: string;
@@ -103,7 +94,7 @@ export default function ProfileScreen() {
 
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('*, pfpUrl:avatar_url')
+        .select('id, name, pfpUrl:avatar_url')
         .eq('id', user.id)
         .single();
 
@@ -174,17 +165,11 @@ export default function ProfileScreen() {
           sender:profiles!friend_requests_sender_id_fkey (
             id,
             name,
-            age,
-            gender,
-            disability,
             pfpUrl:avatar_url
           ),
           receiver:profiles!friend_requests_receiver_id_fkey (
             id,
             name,
-            age,
-            gender,
-            disability,
             pfpUrl:avatar_url
           )
         `)
@@ -202,17 +187,11 @@ export default function ProfileScreen() {
         sender: {
           id: request.sender.id,
           name: request.sender.name,
-          age: request.sender.age,
-          gender: request.sender.gender,
-          disability: request.sender.disability,
           pfpUrl: request.sender.pfpUrl
         },
         receiver: {
           id: request.receiver.id,
           name: request.receiver.name,
-          age: request.receiver.age,
-          gender: request.receiver.gender,
-          disability: request.receiver.disability,
           pfpUrl: request.receiver.pfpUrl
         }
       }));

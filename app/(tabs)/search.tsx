@@ -21,8 +21,6 @@ import { RECENT_SEARCHES_KEY } from '@/constants/storageKeys';
 interface User {
   id: string;
   name: string;
-  age: number;
-  gender: string;
 }
 
 interface Activity {
@@ -94,7 +92,7 @@ const SearchScreen = () => {
         const [users, activities] = await Promise.all([
           supabase
             .from('profiles')
-            .select('id, name, age, gender')
+            .select('id, name')
             .ilike('name', `%${text.replace(/[\\%_]/g, '\\$&')}%`)
             .limit(5),
           supabase.rpc('search_activities', { search_query: text }),
@@ -233,7 +231,6 @@ const SearchScreen = () => {
                   >
                     <View style={styles.userInfo}>
                       <Text style={styles.userName}>{user.name}</Text>
-                      <Text style={styles.userAge}>{user.age} years old</Text>
                     </View>
                     <FriendButton userId={user.id} />
                   </TouchableOpacity>
@@ -358,11 +355,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: '#000',
-  },
-  userAge: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 2,
   },
   resultsSectionTitle: {
     fontSize: 18,

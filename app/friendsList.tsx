@@ -9,7 +9,6 @@ interface Friend {
   name: string;
   age: number | null;
   gender: string | null;
-  disability: string | null;
   avatar_url: string | null;
 }
 
@@ -28,30 +27,22 @@ export default function FriendsListScreen() {
       if (!user) return;
 
       // Define the response type
+      interface FriendProfile {
+        id: string;
+        name: string;
+        avatar_url: string | null;
+        details: { age: number | null; gender: string | null } | null;
+      }
       interface FriendshipResponse {
-        user1: {
-          id: string;
-          name: string;
-          age: number | null;
-          gender: string | null;
-          disability: string | null;
-          avatar_url: string | null;
-        };
-        user2: {
-          id: string;
-          name: string;
-          age: number | null;
-          gender: string | null;
-          disability: string | null;
-          avatar_url: string | null;
-        };
+        user1: FriendProfile;
+        user2: FriendProfile;
       }
 
       const { data, error } = await supabase
         .from('friendships')
         .select(`
-          user2:user2_id (id, name, age, gender, disability, avatar_url),
-          user1:user1_id (id, name, age, gender, disability, avatar_url)
+          user2:user2_id (id, name, avatar_url, details:profile_details (age, gender)),
+          user1:user1_id (id, name, avatar_url, details:profile_details (age, gender))
         `)
         .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`) as { data: FriendshipResponse[] | null, error: any };
 
@@ -62,9 +53,8 @@ export default function FriendsListScreen() {
         return {
           id: friend.id,
           name: friend.name,
-          age: friend.age,
-          gender: friend.gender,
-          disability: friend.disability,
+          age: friend.details?.age ?? null,
+          gender: friend.details?.gender ?? null,
           avatar_url: friend.avatar_url
         };
       });
@@ -98,8 +88,7 @@ export default function FriendsListScreen() {
           <Text style={styles.details}>
             {[
               item.age && `${item.age} years`,
-              item.gender,
-              item.disability
+              item.gender
             ].filter(Boolean).join(' • ')}
           </Text>
         </View>

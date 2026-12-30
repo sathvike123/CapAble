@@ -9,7 +9,7 @@ import {
   sendFriendRequest,
 } from '@/lib/friends';
 
-const FriendButton = ({ userId }: { userId: string }) => {
+const FriendButton = ({ userId, onChange }: { userId: string; onChange?: () => void }) => {
   const [friendship, setFriendship] = useState<Friendship | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,6 +35,7 @@ const FriendButton = ({ userId }: { userId: string }) => {
     }
     // Always show what the database says, including after a failure
     await refresh();
+    onChange?.();
     setBusy(false);
   };
 

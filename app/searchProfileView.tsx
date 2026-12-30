@@ -7,14 +7,18 @@ import FriendButton from '@/components/FriendButton';
 interface Profile {
   id: string;
   name: string;
-  age: number;
-  gender: string;
   avatar_url: string | null;
+}
+
+interface Details {
+  age: number | null;
+  gender: string | null;
 }
 
 export default function SearchProfileView() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [details, setDetails] = useState<Details | null>(null);
   const [loading, setLoading] = useState(true);
   const [friendStats, setFriendStats] = useState({
     activities: 0,
@@ -24,6 +28,7 @@ export default function SearchProfileView() {
 
   useEffect(() => {
     fetchProfile();
+    fetchDetails();
     fetchFriendStats();
   }, [userId]);
 
@@ -31,7 +36,7 @@ export default function SearchProfileView() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, name, avatar_url')
         .eq('id', userId)
         .single();
 
@@ -42,6 +47,17 @@ export default function SearchProfileView() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // The database only returns these to the person themselves and their friends
+  const fetchDetails = async () => {
+    const { data, error } = await supabase
+      .from('profile_details')
+      .select('age, gender')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) console.error('Error fetching profile details:', error);
+    setDetails(data);
   };
 
   const fetchFriendStats = async () => {
@@ -112,21 +128,26 @@ export default function SearchProfileView() {
           </View>
         </View>
         <View style={styles.actionButtons}>
-          <FriendButton userId={profile.id} />
+          <FriendButton userId={profile.id} onChange={fetchDetails} />
         </View>
       </View>
 
-      <View style={styles.infoSection}>
-        <View style={styles.infoItem}>
-          <Text style={styles.infoLabel}>Age</Text>
-          <Text style={styles.infoValue}>{profile.age}</Text>
+      {details && (
+        <View style={styles.infoSection}>
+          {details.age !== null && (
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Age</Text>
+              <Text style={styles.infoValue}>{details.age}</Text>
+            </View>
+          )}
+          {details.gender && (
+            <View style={styles.infoItem}>
+              <Text style={styles.infoLabel}>Gender</Text>
+              <Text style={styles.infoValue}>{details.gender}</Text>
+            </View>
+          )}
         </View>
-        <View style={styles.infoItem}>
-          <Text style={styles.infoLabel}>Gender</Text>
-          <Text style={styles.infoValue}>{profile.gender}</Text>
-        </View>
-        {/* Add more profile fields here as they become available */}
-      </View>
+      )}
     </ScrollView>
   );
 }
